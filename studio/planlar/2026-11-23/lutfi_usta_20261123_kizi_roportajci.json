@@ -1,0 +1,67 @@
+{
+ "id": "lutfi_usta_20261123_kizi_roportajci",
+ "brand": "lutfi_usta",
+ "paths": {
+  "source_dir": "STUDIO_DATA/ham",
+  "transcript_dir": "STUDIO_DATA/transkript",
+  "analysis_dir": "STUDIO_DATA/analiz",
+  "work_dir": "STUDIO_DATA/work",
+  "out_dir": "STUDIO_DATA/cikti23",
+  "plan_dir": "STUDIO_DATA/planlar23"
+ },
+ "title": "Lütfi Usta'nın kızı röportajcı oldu",
+ "content_type": "kamera_arkasi",
+ "hook_text": [
+  "Lütfi Usta'nın kızı",
+  "röportajcı oldu"
+ ],
+ "post_caption": "Babası kamera karşısında rahat, kızı ise... Elin ayağın titredi mi? Kamera arkasından bir kesit.",
+ "hashtags": [
+  "#lütufetkebap",
+  "#lütfiusta",
+  "#kebap",
+  "#adanakebap",
+  "#esnaf",
+  "#kameraarkası",
+  "#babakız"
+ ],
+ "strength": 8,
+ "replace": {
+  "Lütufet": "Lütuf Et",
+  "kebaba": "Kebap'a",
+  "galabalığı": "kalabalığı",
+  "galabalık": "kalabalık",
+  "mesajlarla": "müşterilerle",
+  "başarık": "başarı",
+  "sendenle": "seninle",
+  "Lütfu": "Lütfi",
+  "zedemiyorsun": "bilemiyorsun",
+  "çılırtma": "çıldırtma",
+  "iç": "hiç",
+  "mutluyorum": "mutluyum"
+ },
+ "segments": [
+  {
+   "clip": "0531",
+   "in": 271.14,
+   "out": 281.74
+  },
+  {
+   "clip": "0531",
+   "in": 299.34,
+   "out": 308.26
+  },
+  {
+   "clip": "0531",
+   "in": 315.44,
+   "out": 319.18
+  },
+  {
+   "clip": "0531",
+   "in": 319.84,
+   "out": 332.59
+  }
+ ],
+ "shoot_date": "2026-11-23",
+ "duration": 36.0
+}

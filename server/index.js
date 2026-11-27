@@ -20,6 +20,7 @@ const jobsRoutes = require('./routes/jobs');
 const teamRoutes = require('./routes/team');
 const calendarRoutes = require('./routes/calendar');
 const ownerRoutes = require('./routes/owner');
+const studioRoutes = require('./routes/studio');
 
 app.use('/api/settings', settingsRoutes);
 app.use('/api/leads', leadsRoutes);
@@ -27,6 +28,7 @@ app.use('/api/jobs', jobsRoutes);
 app.use('/api/team', teamRoutes);
 app.use('/api/calendar', calendarRoutes);
 app.use('/api/owner', ownerRoutes);
+app.use('/api/studio', studioRoutes);
 
 // Health check
 app.get('/api/health', (req, res) => {

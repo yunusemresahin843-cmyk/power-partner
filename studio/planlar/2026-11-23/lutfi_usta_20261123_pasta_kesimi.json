@@ -1,0 +1,92 @@
+{
+ "id": "lutfi_usta_20261123_pasta_kesimi",
+ "brand": "lutfi_usta",
+ "paths": {
+  "source_dir": "STUDIO_DATA/ham",
+  "transcript_dir": "STUDIO_DATA/transkript",
+  "analysis_dir": "STUDIO_DATA/analiz",
+  "work_dir": "STUDIO_DATA/work",
+  "out_dir": "STUDIO_DATA/cikti23",
+  "plan_dir": "STUDIO_DATA/planlar23"
+ },
+ "title": "Kebapçı usulü pasta kesimi",
+ "content_type": "komik",
+ "hook_text": [
+  "Kebapçı usulü",
+  "pasta kesimi"
+ ],
+ "post_caption": "Pastayı bıçakla kesen çok, satırla kesen bir tane: Lütfi Usta. Bugün kebapçılığı bıraktı, pastacılıktan devam ediyor.",
+ "hashtags": [
+  "#lütufetkebap",
+  "#lütfiusta",
+  "#kebap",
+  "#adanakebap",
+  "#esnaf",
+  "#pasta",
+  "#doğumgünü"
+ ],
+ "strength": 9,
+ "replace": {
+  "Lütufet": "Lütuf Et",
+  "kebaba": "Kebap'a",
+  "galabalığı": "kalabalığı",
+  "galabalık": "kalabalık",
+  "mesajlarla": "müşterilerle",
+  "başarık": "başarı",
+  "sendenle": "seninle",
+  "Lütfu": "Lütfi"
+ },
+ "segments": [
+  {
+   "clip": "0527",
+   "in": 14.72,
+   "out": 17.93
+  },
+  {
+   "clip": "0534",
+   "in": 53.44,
+   "out": 64.82
+  },
+  {
+   "clip": "0526",
+   "in": 29.32,
+   "out": 34.42
+  },
+  {
+   "clip": "0526",
+   "in": 132.87,
+   "out": 147.96,
+   "captions": [
+    [
+     143.4,
+     147.4
+    ]
+   ]
+  },
+  {
+   "clip": "0535",
+   "in": 67.45,
+   "out": 71.47
+  },
+  {
+   "clip": "0535",
+   "in": 147.22,
+   "out": 155.04
+  }
+ ],
+ "cards": [
+  {
+   "segment": 1,
+   "at": 0.0,
+   "clip": "0527",
+   "frame_t": 16.0,
+   "line1": "Lütfi",
+   "line2": "Usta",
+   "duration": 2.0,
+   "bg_clip": "0536",
+   "bg_t": 30.0
+  }
+ ],
+ "shoot_date": "2026-11-23",
+ "duration": 46.6
+}

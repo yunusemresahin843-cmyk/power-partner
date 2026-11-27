@@ -1,0 +1,81 @@
+{
+ "id": "lutfi_usta_20261123_aksam_kalabaligi",
+ "brand": "lutfi_usta",
+ "paths": {
+  "source_dir": "STUDIO_DATA/ham",
+  "transcript_dir": "STUDIO_DATA/transkript",
+  "analysis_dir": "STUDIO_DATA/analiz",
+  "work_dir": "STUDIO_DATA/work",
+  "out_dir": "STUDIO_DATA/cikti23",
+  "plan_dir": "STUDIO_DATA/planlar23"
+ },
+ "title": "Akşam olunca burası böyle",
+ "content_type": "atmosfer",
+ "hook_text": [
+  "Akşam olunca",
+  "burası böyle"
+ ],
+ "post_caption": "Gündüz sakin, akşam dolu. Lütuf Et Kebap'ta bir akşam.",
+ "hashtags": [
+  "#lütufetkebap",
+  "#lütfiusta",
+  "#kebap",
+  "#adanakebap",
+  "#esnaf",
+  "#akşamyemeği"
+ ],
+ "strength": 5,
+ "replace": {
+  "Lütufet": "Lütuf Et",
+  "kebaba": "Kebap'a",
+  "galabalığı": "kalabalığı",
+  "galabalık": "kalabalık",
+  "mesajlarla": "müşterilerle",
+  "başarık": "başarı",
+  "sendenle": "seninle",
+  "Lütfu": "Lütfi",
+  "doğruydu": "doluydu"
+ },
+ "segments": [
+  {
+   "clip": "0536",
+   "in": 47.0,
+   "out": 52.4,
+   "keep_lead": true
+  },
+  {
+   "clip": "0536",
+   "in": 68.1,
+   "out": 83.0,
+   "captions": [
+    [
+     68,
+     78.2
+    ],
+    [
+     80,
+     83
+    ]
+   ]
+  },
+  {
+   "clip": "0536",
+   "in": 91.3,
+   "out": 97.6,
+   "offcam_punchline": true
+  }
+ ],
+ "cards": [
+  {
+   "segment": 0,
+   "at": 0.0,
+   "clip": "0536",
+   "frame_t": 59.0,
+   "line1": "Lütfi",
+   "line2": "Usta",
+   "duration": 2.0,
+   "bg_clip": "0536",
+   "bg_t": 30.0
+  }
+ ]
+}

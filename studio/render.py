@@ -26,7 +26,8 @@ def run(cmd: list[str]):
 
 
 def load_brand(name: str) -> dict:
-    return json.loads((ROOT / "brands" / f"{name}.json").read_text())
+    p = ROOT / "brands" / f"{name}.json"
+    return json.loads((p if p.exists() else ROOT / "brands" / "_default.json").read_text())
 
 
 def font_path(brand: dict, key: str) -> str:
@@ -71,8 +72,14 @@ def hook_image(lines: list[str], brand: dict) -> Image.Image:
     return img
 
 
-def render(plan_path: Path):
+def render(plan_path: Path, check: bool = True):
     plan = json.loads(plan_path.read_text())
+    if check and plan["paths"].get("analysis_dir"):
+        import rules
+        rep = rules.validate(plan)          # kurala uymayan kurgu render edilmez
+        if not rep.ok:
+            raise ValueError(f"{plan['id']} kurallara uymuyor: " + "; ".join(rep.errors))
+        plan_path.write_text(json.dumps(plan, ensure_ascii=False, indent=1))
     cfg = plan["paths"]
     brand = load_brand(plan["brand"])
     work = Path(cfg["work_dir"]) / plan["id"]

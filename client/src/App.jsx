@@ -5,6 +5,7 @@ import CallQueue from './components/CallQueue';
 import SalesPool from './components/SalesPool';
 import MemberDashboard from './components/MemberDashboard';
 import CalendarView from './components/CalendarView';
+import StudioView from './components/StudioView';
 import SettingsModal from './components/SettingsModal';
 import LoginModal from './components/LoginModal';
 import { getSettings, getLeads, getTeamMembers, getCategories } from './api';
@@ -154,6 +155,11 @@ export default function App() {
         {/* 8. ADIM: TAKVİM (TESLİM TARİHLERİ VE RANDEVULAR) */}
         {activeTab === 'calendar' && (
           <CalendarView />
+        )}
+
+        {/* 9. VİDEO STÜDYOSU (REELS ÜRETİMİ, ONAY VE PAYLAŞIM TAKVİMİ) */}
+        {activeTab === 'studio' && (
+          <StudioView isAdmin={isAdmin} />
         )}
 
       </main>

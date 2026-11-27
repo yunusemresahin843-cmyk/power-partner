@@ -11,7 +11,8 @@ import {
   ChevronRight,
   LogOut,
   Shield,
-  User
+  User,
+  Clapperboard
 } from 'lucide-react';
 
 export default function Navbar({ 
@@ -125,6 +126,18 @@ export default function Navbar({
               <Calendar className="w-4 h-4 text-amber-600" />
               <span>5. Takvim</span>
             </button>
+
+            <button
+              onClick={() => setActiveTab('studio')}
+              className={`flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs font-semibold transition-all ${
+                activeTab === 'studio'
+                  ? 'bg-white text-blue-700 shadow-xs border border-slate-200/80'
+                  : 'text-slate-600 hover:text-slate-900 hover:bg-white/50'
+              }`}
+            >
+              <Clapperboard className="w-4 h-4 text-rose-600" />
+              <span>6. Video Stüdyosu</span>
+            </button>
           </nav>
 
           {/* Sağ Alan: Aktif Kullanıcı & Ayarlar & Çıkış */}
@@ -226,6 +239,14 @@ export default function Navbar({
           }`}
         >
           5. Takvim
+        </button>
+        <button
+          onClick={() => setActiveTab('studio')}
+          className={`flex-shrink-0 text-xs px-2.5 py-1.5 rounded-lg font-medium transition-colors ${
+            activeTab === 'studio' ? 'bg-rose-600 text-white shadow-xs' : 'bg-white text-slate-700 border border-slate-200'
+          }`}
+        >
+          6. Stüdyo
         </button>
 
         {/* Mobilde Garanti Çıkış Butonu */}

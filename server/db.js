@@ -185,6 +185,95 @@ async function initDb() {
       FOREIGN KEY(source_lead_id) REFERENCES leads(id)
     );`);
 
+    // ---- Video Stüdyosu (sosyal medya yönetimi yapılan işletmeler) ----
+    await client.execute(`CREATE TABLE IF NOT EXISTS studio_businesses (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      name TEXT NOT NULL,
+      slug TEXT UNIQUE NOT NULL,
+      drive_folder_id TEXT UNIQUE,
+      instagram TEXT,
+      daily_target INTEGER DEFAULT 1,
+      posting_time TEXT DEFAULT '19:00',
+      shoot_interval_days INTEGER DEFAULT 7,
+      reels_per_shoot INTEGER DEFAULT 7,
+      assigned_member_id INTEGER,
+      notes TEXT,
+      active INTEGER DEFAULT 1,
+      created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+      FOREIGN KEY(assigned_member_id) REFERENCES team_members(id)
+    );`);
+
+    await client.execute(`CREATE TABLE IF NOT EXISTS studio_shoots (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      business_id INTEGER NOT NULL,
+      shoot_date TEXT NOT NULL,
+      clip_count INTEGER DEFAULT 0,
+      total_seconds REAL DEFAULT 0,
+      status TEXT DEFAULT 'yeni',
+      status_note TEXT,
+      created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+      updated_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+      UNIQUE(business_id, shoot_date),
+      FOREIGN KEY(business_id) REFERENCES studio_businesses(id)
+    );`);
+
+    await client.execute(`CREATE TABLE IF NOT EXISTS studio_clips (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      shoot_id INTEGER NOT NULL,
+      drive_file_id TEXT UNIQUE NOT NULL,
+      name TEXT NOT NULL,
+      recorded_at TEXT,
+      duration REAL,
+      size_bytes INTEGER,
+      created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+      FOREIGN KEY(shoot_id) REFERENCES studio_shoots(id)
+    );`);
+
+    // Reels durumları: hazir (render edildi, onay bekliyor) -> onaylandi -> paylasildi
+    //                  revize (personel not bıraktı) / reddedildi
+    await client.execute(`CREATE TABLE IF NOT EXISTS studio_reels (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      business_id INTEGER NOT NULL,
+      shoot_id INTEGER,
+      plan_id TEXT UNIQUE NOT NULL,
+      title TEXT NOT NULL,
+      content_type TEXT,
+      hook_text TEXT,
+      post_caption TEXT,
+      hashtags TEXT,
+      duration REAL,
+      strength INTEGER DEFAULT 5,
+      status TEXT DEFAULT 'hazir',
+      scheduled_date TEXT,
+      posted_at TEXT,
+      drive_file_id TEXT,
+      video_url TEXT,
+      thumb_url TEXT,
+      revision_note TEXT,
+      plan_json TEXT,
+      created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+      updated_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+      FOREIGN KEY(business_id) REFERENCES studio_businesses(id),
+      FOREIGN KEY(shoot_id) REFERENCES studio_shoots(id)
+    );`);
+
+    // Worker iş kuyruğu (render makinesi buradan iş çeker)
+    await client.execute(`CREATE TABLE IF NOT EXISTS studio_jobs (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      type TEXT NOT NULL,
+      payload TEXT,
+      status TEXT DEFAULT 'bekliyor',
+      attempts INTEGER DEFAULT 0,
+      log TEXT,
+      created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+      updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
+    );`);
+
+    await client.execute('CREATE INDEX IF NOT EXISTS idx_studio_reels_biz ON studio_reels(business_id, status);');
+    await client.execute('CREATE INDEX IF NOT EXISTS idx_studio_reels_sched ON studio_reels(scheduled_date);');
+    await client.execute('CREATE INDEX IF NOT EXISTS idx_studio_shoots_biz ON studio_shoots(business_id, shoot_date DESC);');
+    await client.execute('CREATE INDEX IF NOT EXISTS idx_studio_jobs_status ON studio_jobs(status, id);');
+
     // Hızlı sorgular için performans indeksleri
     await client.execute('CREATE INDEX IF NOT EXISTS idx_leads_status ON leads(status);');
     await client.execute('CREATE INDEX IF NOT EXISTS idx_leads_district ON leads(district);');

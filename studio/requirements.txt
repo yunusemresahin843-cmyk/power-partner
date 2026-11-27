@@ -1,0 +1,11 @@
+anthropic>=2.14
+pydantic>=2
+faster-whisper>=1.1
+rembg>=2.0
+onnxruntime>=1.18
+opencv-python-headless<5
+pillow>=10
+numpy>=1.26
+requests>=2.31
+google-api-python-client>=2.130
+google-auth-oauthlib>=1.2

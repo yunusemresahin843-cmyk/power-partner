@@ -1,0 +1,70 @@
+{
+ "id": "lutfi_usta_20261123_esnaflik",
+ "brand": "lutfi_usta",
+ "paths": {
+  "source_dir": "STUDIO_DATA/ham",
+  "transcript_dir": "STUDIO_DATA/transkript",
+  "analysis_dir": "STUDIO_DATA/analiz",
+  "work_dir": "STUDIO_DATA/work",
+  "out_dir": "STUDIO_DATA/cikti23",
+  "plan_dir": "STUDIO_DATA/planlar23"
+ },
+ "title": "Herkes kebapçı olur ama herkes esnaf olamaz",
+ "content_type": "usta_sozu",
+ "hook_text": [
+  "Herkes kebapçı olur",
+  "ama esnaf olamaz"
+ ],
+ "post_caption": "Lütfi Usta'ya göre esnaflık atalardan yadigâr: 80 yaşındaki amcayla 3 yaşındaki çocuğu aynı sofrada memnun edebilmek.",
+ "hashtags": [
+  "#lütufetkebap",
+  "#lütfiusta",
+  "#kebap",
+  "#adanakebap",
+  "#esnaf",
+  "#esnaflık",
+  "#ustasözü"
+ ],
+ "strength": 8,
+ "replace": {
+  "Lütufet": "Lütuf Et",
+  "kebaba": "Kebap'a",
+  "galabalığı": "kalabalığı",
+  "galabalık": "kalabalık",
+  "mesajlarla": "müşterilerle",
+  "başarık": "başarı",
+  "sendenle": "seninle",
+  "Lütfu": "Lütfi",
+  "işitmelere": "işletmelere",
+  "Esnaflar": "Esnaflık"
+ },
+ "segments": [
+  {
+   "clip": "0537",
+   "in": 238.3,
+   "out": 274.09,
+   "keep_lead": true,
+   "captions": [
+    [
+     241.0,
+     273.6
+    ]
+   ]
+  }
+ ],
+ "cards": [
+  {
+   "segment": 0,
+   "at": 0.0,
+   "clip": "0537",
+   "frame_t": 250.0,
+   "line1": "Lütfi",
+   "line2": "Usta",
+   "duration": 2.0,
+   "bg_clip": "0536",
+   "bg_t": 30.0
+  }
+ ],
+ "shoot_date": "2026-11-23",
+ "duration": 35.8
+}

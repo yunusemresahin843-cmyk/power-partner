@@ -1,8 +1,23 @@
 {
-  "name": "Lütfi Usta",
-  "drive_folder": "Lütfi usta",
-  "fonts": {"caption": "fonts/Montserrat-Black.ttf", "script": "fonts/KaushanScript.ttf"},
-  "colors": {"box": [254, 98, 0], "accent": [255, 201, 23]},
-  "caption_y": 1560,
-  "grade": "eq=contrast=1.05:saturation=1.15,unsharp=5:5:0.4"
+ "name": "Lütfi Usta",
+ "drive_folder": "Lütfi usta",
+ "fonts": {
+  "caption": "fonts/Montserrat-Black.ttf",
+  "script": "fonts/KaushanScript.ttf"
+ },
+ "colors": {
+  "box": [
+   254,
+   98,
+   0
+  ],
+  "accent": [
+   255,
+   201,
+   23
+  ]
+ },
+ "caption_y": 1560,
+ "grade": "eq=contrast=1.05:saturation=1.15,unsharp=5:5:0.4",
+ "notes": "Lütuf Et & Kebap (sloganı: 'Közde Pişer, Gönülde Kalır'). İşletme sahibi Lütfi Usta (55), samimi, esprili, alaylı usta. Ekipte Taner Abi var. Kart için line1='Lütfi', line2='Usta'. Mekan adı altyazıda 'Lütuf Et Kebap' yazılmalı."
 }

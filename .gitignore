@@ -7,3 +7,8 @@ client/node_modules/
 *.db-wal
 *.db-shm
 studio/__pycache__/
+studio/token.json
+studio/client_secret.json
+studio/.env.worker
+studio/.venv/
+studio_data/

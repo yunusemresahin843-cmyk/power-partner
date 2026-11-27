@@ -55,6 +55,18 @@ export const addCustomRole = (role) => api.post('/team/roles', { role }).then(re
 export const clearCallQueue = () => api.post('/leads/admin/clear-queue').then(res => res.data);
 export const clearAllLeads = () => api.post('/leads/admin/clear-all').then(res => res.data);
 
+// Video Stüdyosu
+export const getStudioOverview = () => api.get('/studio/overview').then(res => res.data);
+export const getStudioBusinesses = () => api.get('/studio/businesses').then(res => res.data);
+export const createStudioBusiness = (data) => api.post('/studio/businesses', data).then(res => res.data);
+export const updateStudioBusiness = (id, data) => api.put(`/studio/businesses/${id}`, data).then(res => res.data);
+export const getStudioShoots = (params) => api.get('/studio/shoots', { params }).then(res => res.data);
+export const processStudioShoot = (id, data) => api.post(`/studio/shoots/${id}/process`, data || {}).then(res => res.data);
+export const getStudioReels = (params) => api.get('/studio/reels', { params }).then(res => res.data);
+export const updateStudioReel = (id, data) => api.put(`/studio/reels/${id}`, data).then(res => res.data);
+export const getStudioCalendar = (params) => api.get('/studio/calendar', { params }).then(res => res.data);
+export const rebuildStudioSchedule = (data) => api.post('/studio/schedule/rebuild', data || {}).then(res => res.data);
+
 export default api;
 
 

@@ -1,0 +1,58 @@
+{
+ "id": "lutfi_usta_20261123_en_meshur",
+ "brand": "lutfi_usta",
+ "paths": {
+  "source_dir": "STUDIO_DATA/ham",
+  "transcript_dir": "STUDIO_DATA/transkript",
+  "analysis_dir": "STUDIO_DATA/analiz",
+  "work_dir": "STUDIO_DATA/work",
+  "out_dir": "STUDIO_DATA/cikti23",
+  "plan_dir": "STUDIO_DATA/planlar23"
+ },
+ "title": "Burada en meşhur ne?",
+ "content_type": "urun",
+ "hook_text": [
+  "Burada en",
+  "meşhur ne?"
+ ],
+ "post_caption": "4 çeşit kebap var ama soruyu soran herkes aynı cevaba çıkıyor: Adana. Siz hangisini seversiniz?",
+ "hashtags": [
+  "#lütufetkebap",
+  "#lütfiusta",
+  "#kebap",
+  "#adanakebap",
+  "#esnaf",
+  "#adana",
+  "#kebapçı"
+ ],
+ "strength": 6,
+ "replace": {
+  "Lütufet": "Lütuf Et",
+  "kebaba": "Kebap'a",
+  "galabalığı": "kalabalığı",
+  "galabalık": "kalabalık",
+  "mesajlarla": "müşterilerle",
+  "başarık": "başarı",
+  "sendenle": "seninle",
+  "Lütfu": "Lütfi"
+ },
+ "segments": [
+  {
+   "clip": "0531",
+   "in": 146.92,
+   "out": 156.02
+  },
+  {
+   "clip": "0531",
+   "in": 169.52,
+   "out": 199.92
+  },
+  {
+   "clip": "0531",
+   "in": 233.42,
+   "out": 242.32
+  }
+ ],
+ "shoot_date": "2026-11-23",
+ "duration": 48.4
+}

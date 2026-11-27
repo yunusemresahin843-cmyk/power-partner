@@ -1,0 +1,69 @@
+{
+ "id": "lutfi_usta_20261123_basari_sirri",
+ "brand": "lutfi_usta",
+ "paths": {
+  "source_dir": "STUDIO_DATA/ham",
+  "transcript_dir": "STUDIO_DATA/transkript",
+  "analysis_dir": "STUDIO_DATA/analiz",
+  "work_dir": "STUDIO_DATA/work",
+  "out_dir": "STUDIO_DATA/cikti23",
+  "plan_dir": "STUDIO_DATA/planlar23"
+ },
+ "title": "Lütfi Usta'nın başarı sırrı",
+ "content_type": "usta_sozu",
+ "hook_text": [
+  "Lütfi Usta'nın",
+  "başarı sırrı"
+ ],
+ "post_caption": "Mutlu olduğun yerde, mutlu olduğun işi yaparsan başarı kaçınılmaz. Lütfi Usta'nın en keyif aldığı iş: misafirlerini memnun etmek.",
+ "hashtags": [
+  "#lütufetkebap",
+  "#lütfiusta",
+  "#kebap",
+  "#adanakebap",
+  "#esnaf",
+  "#başarı",
+  "#mutluluk"
+ ],
+ "strength": 7,
+ "replace": {
+  "Lütufet": "Lütuf Et",
+  "kebaba": "Kebap'a",
+  "galabalığı": "kalabalığı",
+  "galabalık": "kalabalık",
+  "mesajlarla": "müşterilerle",
+  "başarık": "başarı",
+  "sendenle": "seninle",
+  "Lütfu": "Lütfi"
+ },
+ "segments": [
+  {
+   "clip": "0535",
+   "in": 81.62,
+   "out": 88.43
+  },
+  {
+   "clip": "0532",
+   "in": 0.0,
+   "out": 13.8
+  },
+  {
+   "clip": "0535",
+   "in": 100.92,
+   "out": 108.14
+  },
+  {
+   "clip": "0535",
+   "in": 88.02,
+   "out": 91.02
+  },
+  {
+   "clip": "0536",
+   "in": 91.22,
+   "out": 94.25,
+   "offcam_punchline": true
+  }
+ ],
+ "shoot_date": "2026-11-23",
+ "duration": 33.9
+}
