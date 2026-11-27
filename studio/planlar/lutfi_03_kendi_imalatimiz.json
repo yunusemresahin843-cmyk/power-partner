@@ -1,0 +1,85 @@
+{
+ "id": "lutfi_03_kendi_imalatimiz",
+ "brand": "lutfi_usta",
+ "paths": {
+  "source_dir": "/home/user/media/ham",
+  "transcript_dir": "/home/user/media/transkript",
+  "work_dir": "/home/user/media/work",
+  "out_dir": "/home/user/media/cikti"
+ },
+ "replace": {
+  "Lütufet": "Lütuf Et",
+  "kebaba": "Kebap'a",
+  "galabalığı": "kalabalığı",
+  "barol": "marul",
+  "malatamız": "imalatımız",
+  "abun": "abimin",
+  "mesajlarla": "müşterilerle",
+  "başarık": "başarı",
+  "sendenle": "seninle"
+ },
+ "hook_text": [
+  "Yüzde 99'u",
+  "kendi imalatımız"
+ ],
+ "hook_duration": 3.5,
+ "segments": [
+  {
+   "clip": "0570",
+   "in": 17.8,
+   "out": 21.9
+  },
+  {
+   "clip": "0570",
+   "in": 22.9,
+   "out": 43.0,
+   "broll": [
+    {
+     "clip": "0536",
+     "in": 2.0,
+     "dur": 4.5,
+     "at": 9.0
+    },
+    {
+     "clip": "0536",
+     "in": 86.0,
+     "dur": 4.0,
+     "at": 15.0
+    }
+   ]
+  },
+  {
+   "clip": "0570",
+   "in": 59.1,
+   "out": 63.5
+  },
+  {
+   "clip": "0570",
+   "in": 79.3,
+   "out": 87.0
+  },
+  {
+   "clip": "0570",
+   "in": 93.0,
+   "out": 99.9
+  },
+  {
+   "clip": "0573",
+   "in": 35.5,
+   "out": 42.4
+  }
+ ],
+ "cards": [
+  {
+   "segment": 1,
+   "at": 0.0,
+   "clip": "0536",
+   "frame_t": 59.0,
+   "line1": "Lütfi",
+   "line2": "Usta",
+   "duration": 2.0,
+   "bg_clip": "0536",
+   "bg_t": 30.0
+  }
+ ]
+}

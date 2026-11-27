@@ -1,0 +1,58 @@
+{
+ "id": "lutfi_02_basari_sirri",
+ "brand": "lutfi_usta",
+ "paths": {
+  "source_dir": "/home/user/media/ham",
+  "transcript_dir": "/home/user/media/transkript",
+  "work_dir": "/home/user/media/work",
+  "out_dir": "/home/user/media/cikti"
+ },
+ "replace": {
+  "Lütufet": "Lütuf Et",
+  "kebaba": "Kebap'a",
+  "galabalığı": "kalabalığı",
+  "barol": "marul",
+  "malatamız": "imalatımız",
+  "abun": "abimin",
+  "mesajlarla": "müşterilerle",
+  "başarık": "başarı",
+  "sendenle": "seninle"
+ },
+ "hook_text": [
+  "Lütfi Usta'nın",
+  "başarı sırrı"
+ ],
+ "hook_duration": 3.5,
+ "segments": [
+  {
+   "clip": "0535",
+   "in": 81.7,
+   "out": 88.2
+  },
+  {
+   "clip": "0532",
+   "in": 0.0,
+   "out": 13.1
+  },
+  {
+   "clip": "0535",
+   "in": 101.0,
+   "out": 106.9
+  },
+  {
+   "clip": "0535",
+   "in": 88.1,
+   "out": 90.9
+  },
+  {
+   "clip": "0536",
+   "in": 91.3,
+   "out": 97.5
+  },
+  {
+   "clip": "0573",
+   "in": 35.5,
+   "out": 42.4
+  }
+ ]
+}
