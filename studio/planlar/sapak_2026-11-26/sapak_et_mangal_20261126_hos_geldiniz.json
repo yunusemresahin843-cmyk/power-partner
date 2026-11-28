@@ -1,0 +1,116 @@
+{
+ "id": "sapak_et_mangal_20261126_hos_geldiniz",
+ "brand": "sapak_et_mangal",
+ "paths": {
+  "source_dir": "STUDIO_DATA/sapak/ham",
+  "transcript_dir": "STUDIO_DATA/sapak/transkript",
+  "analysis_dir": "STUDIO_DATA/sapak/analiz",
+  "work_dir": "STUDIO_DATA/sapak/work",
+  "out_dir": "STUDIO_DATA/sapak/cikti",
+  "plan_dir": "STUDIO_DATA/sapak/planlar"
+ },
+ "title": "Bafra girişinde doğa içinde mangal",
+ "content_type": "atmosfer",
+ "hook_text": [
+  "Bafra'da",
+  "doğa içinde mangal"
+ ],
+ "post_caption": "Bafra girişinde, yolun sağında, doğanın içinde bir mangal sofrası. Özenle hazırlanan et ve mangal çeşitleri, sıcak ve samimi bir ortam. Hepinizi bekliyoruz.",
+ "hashtags": [
+  "#sapaketmangal",
+  "#bafra",
+  "#mangal",
+  "#etlokantası",
+  "#samsun"
+ ],
+ "strength": 7,
+ "replace": {
+  "Sapaket": "Sapak Et",
+  "Mangalı": "Mangal'a",
+  "mangalı": "Mangal'a",
+  "Sapak": "Sapak"
+ },
+ "segments": [
+  {
+   "clip": "0619",
+   "in": 53.5,
+   "out": 57.0,
+   "captions": []
+  },
+  {
+   "clip": "0628",
+   "in": 0.0,
+   "out": 2.4
+  },
+  {
+   "clip": "0621",
+   "in": 1.0,
+   "out": 4.5,
+   "captions": []
+  },
+  {
+   "clip": "0628",
+   "in": 2.8,
+   "out": 11.7
+  },
+  {
+   "clip": "0616",
+   "in": 1.0,
+   "out": 4.0,
+   "captions": []
+  },
+  {
+   "clip": "0630",
+   "in": 0.1,
+   "out": 5.4
+  },
+  {
+   "clip": "0637",
+   "in": 3.2,
+   "out": 6.2,
+   "captions": []
+  },
+  {
+   "clip": "0631",
+   "in": 1.6,
+   "out": 10.1
+  },
+  {
+   "clip": "0619",
+   "in": 57.5,
+   "out": 60.5,
+   "captions": []
+  },
+  {
+   "clip": "0632",
+   "in": 0.0,
+   "out": 5.5
+  },
+  {
+   "clip": "0615",
+   "in": 9.0,
+   "out": 12.5,
+   "captions": []
+  },
+  {
+   "clip": "0627",
+   "in": 12.0,
+   "out": 17.5
+  }
+ ],
+ "cards": [
+  {
+   "segment": 2,
+   "at": 0.0,
+   "clip": "0628",
+   "frame_t": 1.0,
+   "line1": "Sapak",
+   "line2": "Et Mangal",
+   "duration": 2.0,
+   "bg_clip": "0621",
+   "bg_t": 8.0
+  }
+ ],
+ "shoot_date": "2026-11-26",
+ "duration": 56.9
+}

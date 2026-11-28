@@ -79,7 +79,6 @@ def render(plan_path: Path, check: bool = True):
         rep = rules.validate(plan)          # kurala uymayan kurgu render edilmez
         if not rep.ok:
             raise ValueError(f"{plan['id']} kurallara uymuyor: " + "; ".join(rep.errors))
-        plan_path.write_text(json.dumps(plan, ensure_ascii=False, indent=1))
     cfg = plan["paths"]
     brand = load_brand(plan["brand"])
     work = Path(cfg["work_dir"]) / plan["id"]

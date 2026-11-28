@@ -56,8 +56,11 @@ def snap_segment(seg: dict, transcript: list[dict], duration: float) -> dict:
             a = w["start"]
         if w["start"] < b < w["end"]:      # çıkış bir kelimenin içinde -> kelimenin sonuna uzat
             b = w["end"]
-    first = next((w for w in words if w["start"] >= a - 0.01), None)
-    last = next((w for w in reversed(words) if w["end"] <= b + 0.01), None)
+    inside = [w for w in words if w["start"] >= a - 0.01 and w["end"] <= b + 0.01]
+    if seg.get("captions") == []:      # konuşmasız ara görüntü: kırpma yapma
+        inside = []
+    first = inside[0] if inside else None
+    last = inside[-1] if inside else None
     if first and first["start"] - a > 0.6 and not seg.get("keep_lead"):
         a = first["start"] - 0.25          # baştaki ölü boşluğu kırp
     if last and b - last["end"] > 0.8 and not seg.get("keep_tail"):
