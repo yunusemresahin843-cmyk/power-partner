@@ -350,7 +350,7 @@ async function createClientRecord(fields, user) {
   const today = todayTR();
   const status = fields.status || 'aktif';
   const data = {
-    weekly_posts: 3, weekly_reels: 2, weekly_stories: 0, posting_days: '[1,3,5]',
+    weekly_posts: 3, weekly_reels: 2, weekly_stories: 0, posting_days: '[1,2,3,4,5]',
     visit_interval_days: 14, shoot_interval_days: 14, contract_start: today,
     ...fields,
     status
@@ -387,6 +387,21 @@ router.post('/clients', requireAdmin, async (req, res) => {
     res.json({ success: true, data: client, message: `${client.name} müşteri listesine eklendi.` });
   } catch (err) {
     res.status(err.status || 500).json({ error: err.message });
+  }
+});
+
+// Tüm (veya seçili) aktif müşterilerin paylaşım günlerini tek seferde değiştir
+router.put('/content/posting-days', requireAdmin, async (req, res) => {
+  try {
+    const days = parsePostingDays(req.body.days);
+    if (!days.length) return res.status(400).json({ error: 'En az bir gün seçin.' });
+    const ids = Array.isArray(req.body.client_ids) ? req.body.client_ids.map(Number).filter(Boolean) : [];
+    const r = ids.length
+      ? await db.run(`UPDATE clients SET posting_days = ?, updated_at = CURRENT_TIMESTAMP WHERE id IN (${ids.map(() => '?').join(',')})`, JSON.stringify(days), ...ids)
+      : await db.run(`UPDATE clients SET posting_days = ?, updated_at = CURRENT_TIMESTAMP WHERE status = 'aktif'`, JSON.stringify(days));
+    res.json({ success: true, message: `${r.changes} müşterinin paylaşım günleri güncellendi.` });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
   }
 });
 
@@ -504,14 +519,22 @@ router.get('/my-day', async (req, res) => {
       db.get(`SELECT COUNT(*) AS n FROM tasks WHERE status = 'bekliyor' AND assigned_user_id IS NULL`)
     ]);
     const tasks = open.map(hydrateTask);
+    const isEditor = Number(editorCount?.n || 0) > 0;
+    let contentToday = null;
+    if (isEditor) {
+      const board = await buildContentBoard(today);
+      const mine = board.rows.filter(r => Number(r.editor_user_id) === Number(uid) && r.todayPlanned);
+      contentToday = { planned: mine.length, done: mine.filter(r => r.todayDone).length };
+    }
     res.json({
       today,
+      contentToday,
       overdue: tasks.filter(t => t.due_date && t.due_date < today),
       todayTasks: tasks.filter(t => t.due_date === today),
       upcoming: tasks.filter(t => t.due_date && t.due_date > today),
       undated: tasks.filter(t => !t.due_date),
       doneToday: doneToday.map(hydrateTask),
-      isEditor: Number(editorCount?.n || 0) > 0,
+      isEditor,
       unassignedCount: Number(unassigned?.n || 0)
     });
   } catch (err) {
@@ -915,6 +938,11 @@ router.get('/dashboard', requireAdmin, async (req, res) => {
         doneWeek: doneRows.reduce((s, r) => s + Number(r.n), 0),
         doneByType: Object.fromEntries(doneRows.map(r => [r.type, Number(r.n)])),
         contentWeek: Number(contentWeek.find(r => Number(r.user_id) === Number(u.id))?.n || 0),
+        // Editörün bugünkü paylaşım işi (paylaşım günü bugün olan müşteriler)
+        contentToday: (() => {
+          const mine = board.rows.filter(r => Number(r.editor_user_id) === Number(u.id) && r.todayPlanned);
+          return { planned: mine.length, done: mine.filter(r => r.todayDone).length };
+        })(),
         clients: {
           pr: clients.filter(c => c.status === 'aktif' && Number(c.pr_user_id) === Number(u.id)).length,
           shoot: clients.filter(c => c.status === 'aktif' && Number(c.shoot_user_id) === Number(u.id)).length,

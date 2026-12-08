@@ -30,7 +30,15 @@ export default function AgencyToday({ me, staff, onNavigate }) {
   const firstName = (me?.name || '').split(' ')[0];
   const hour = Number(new Date().toLocaleTimeString('en-GB', { timeZone: 'Europe/Istanbul', hour: '2-digit' }));
   const greet = hour < 12 ? 'Günaydın' : hour < 18 ? 'İyi günler' : 'İyi akşamlar';
-  const openCount = day.overdue.length + day.todayTasks.length;
+  const ct = day.contentToday;
+  const contentLeft = ct ? ct.planned - ct.done : 0;
+  const openCount = day.overdue.length + day.todayTasks.length + contentLeft;
+  const parts = [];
+  if (day.todayTasks.length) parts.push(`${day.todayTasks.length} görevin`);
+  if (contentLeft > 0) parts.push(`${contentLeft} müşteriye paylaşım işin`);
+  const summary = openCount === 0
+    ? (ct?.planned ? 'Bugünkü paylaşımların tamam, bekleyen görevin yok 🎉' : 'Bugün için bekleyen görevin yok 🎉')
+    : `Bugün ${parts.join(' ve ') || 'gecikmiş işlerin'} var${day.overdue.length ? `, ${day.overdue.length} görev gecikmiş` : ''}.`;
   const cardProps = { me, staff, onChanged: load, notify };
 
   return (
@@ -45,7 +53,7 @@ export default function AgencyToday({ me, staff, onNavigate }) {
               <p className="text-white/80 text-xs font-medium flex items-center gap-1"><Sun className="w-3.5 h-3.5" />{fmtLongToday()}</p>
               <h1 className="text-xl sm:text-2xl font-extrabold">{greet}, {firstName}!</h1>
               <p className="text-white/85 text-sm mt-0.5">
-                {openCount === 0 ? 'Bugün için bekleyen görevin yok 🎉' : `Bugün ${day.todayTasks.length} görevin var${day.overdue.length ? `, ${day.overdue.length} tanesi gecikmiş` : ''}.`}
+                {summary}
               </p>
             </div>
           </div>
@@ -55,7 +63,7 @@ export default function AgencyToday({ me, staff, onNavigate }) {
         </div>
         <div className="grid grid-cols-4 gap-2 mt-5">
           <MiniStat label="Gecikmiş" value={day.overdue.length} warn={day.overdue.length > 0} />
-          <MiniStat label="Bugün" value={day.todayTasks.length} />
+          {ct ? <MiniStat label="Bugün paylaşım" value={`${ct.done}/${ct.planned}`} /> : <MiniStat label="Bugün" value={day.todayTasks.length} />}
           <MiniStat label="7 gün içinde" value={day.upcoming.length} />
           <MiniStat label="Bugün biten" value={day.doneToday.length} />
         </div>

@@ -80,7 +80,10 @@ export default function AgencyDashboard({ me, staff, onNavigate }) {
                   {team.map(u => (
                     <tr key={u.id} className="border-t border-slate-100">
                       <td className="py-2.5"><div className="flex items-center gap-2"><Avatar name={u.name} id={u.id} size="w-7 h-7 text-[10px]" /><div><p className="font-semibold text-slate-800 leading-tight">{u.name}</p><p className="text-[11px] text-slate-400">{u.role || (u.is_admin ? 'Yönetici' : '')}</p></div></div></td>
-                      <td className="text-center font-bold text-slate-800">{u.today}</td>
+                      <td className="text-center">
+                        <span className="font-bold text-slate-800">{u.today}</span>
+                        {u.contentToday?.planned > 0 && <span className={`block text-[10px] font-semibold ${u.contentToday.done >= u.contentToday.planned ? 'text-emerald-600' : 'text-violet-600'}`}>{u.contentToday.done}/{u.contentToday.planned} içerik</span>}
+                      </td>
                       <td className="text-center">{u.overdue ? <span className="inline-flex items-center gap-1 text-rose-600 font-bold"><AlertTriangle className="w-3.5 h-3.5" />{u.overdue}</span> : <span className="text-slate-300">0</span>}</td>
                       <td className="text-center text-slate-600">{u.upcoming}</td>
                       <td className="text-center">

@@ -58,7 +58,7 @@ const SCHEMA = [
     weekly_posts INTEGER DEFAULT 3,
     weekly_reels INTEGER DEFAULT 2,
     weekly_stories INTEGER DEFAULT 0,
-    posting_days TEXT DEFAULT '[1,3,5]',
+    posting_days TEXT DEFAULT '[1,2,3,4,5]',
     visit_interval_days INTEGER DEFAULT 14,
     shoot_interval_days INTEGER DEFAULT 14,
     next_visit_date TEXT,

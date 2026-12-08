@@ -56,6 +56,7 @@ export const deleteAgencyTask = (id) => d(api.delete(`/tasks/${id}`));
 
 export const getContentBoard = (date) => d(api.get('/content/board', { params: { date } }));
 export const addContentLog = (data) => d(api.post('/content/log', data));
+export const setPostingDays = (data) => d(api.put('/content/posting-days', data));
 export const deleteContentLog = (id) => d(api.delete(`/content/log/${id}`));
 
 // Satış adayları

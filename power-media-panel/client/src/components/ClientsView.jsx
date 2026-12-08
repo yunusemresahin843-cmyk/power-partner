@@ -133,7 +133,7 @@ export function ClientFormModal({ client, staff, onClose, onSaved }) {
   const [form, setForm] = useState(() => ({
     name: '', sector: '', district: '', address: '', contact_name: '', contact_phone: '', instagram: '', other_socials: '', drive_link: '',
     package_name: '', monthly_fee: '', contract_start: today, contract_end: addDays(addDays(today, 365), -1),
-    weekly_posts: 3, weekly_reels: 2, weekly_stories: 0, posting_days: [1, 3, 5],
+    weekly_posts: 3, weekly_reels: 2, weekly_stories: 0, posting_days: [1, 2, 3, 4, 5],
     visit_interval_days: 14, shoot_interval_days: 14, next_visit_date: '', next_shoot_date: '',
     pr_user_id: client?.id ? null : guessStaff(staff, /halkla|pr|ilişki/i), shoot_user_id: client?.id ? null : guessStaff(staff, /kamera|çekim|cekim|video|foto/i), editor_user_id: client?.id ? null : guessStaff(staff, /editör|editor|içerik|sosyal/i),
     status: 'aktif', notes: '',

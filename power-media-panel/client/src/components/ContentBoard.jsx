@@ -1,8 +1,8 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { ChevronLeft, ChevronRight, FolderOpen, Image, Film, Sparkles, X, Megaphone, CheckCircle2, AlertTriangle, Clock, LayoutGrid, List } from 'lucide-react';
+import { ChevronLeft, ChevronRight, FolderOpen, Image, Film, Sparkles, X, Megaphone, CheckCircle2, AlertTriangle, Clock, LayoutGrid, List, CalendarCog } from 'lucide-react';
 import InstagramIcon from './InstagramIcon';
-import { getContentBoard, addContentLog, deleteContentLog } from '../api';
-import { WEEKDAYS, todayTR, addDays, fmtDate, relDay, daysSince, instagramLink, safeUrl, errMsg, Spinner, EmptyState, useToast } from './shared';
+import { getContentBoard, addContentLog, deleteContentLog, setPostingDays } from '../api';
+import { Modal, btnPrimary, btnGhost, WEEKDAYS, todayTR, addDays, fmtDate, relDay, daysSince, instagramLink, safeUrl, errMsg, Spinner, EmptyState, useToast } from './shared';
 
 const CONTENT_TYPES = {
   post: { label: 'Post', icon: Image, on: 'bg-indigo-600 text-white border-indigo-600', off: 'bg-white text-indigo-700 border-indigo-200 hover:bg-indigo-50', dot: 'bg-indigo-500' },
@@ -26,6 +26,7 @@ export default function ContentBoard({ me, compact = false }) {
   const [onlyMine, setOnlyMine] = useState(!me?.is_admin);
   const [view, setView] = useState('list');
   const [busyKey, setBusyKey] = useState(null);
+  const [daysOpen, setDaysOpen] = useState(false);
   const [toastNode, notify] = useToast();
 
   const load = useCallback(async () => {
@@ -106,6 +107,14 @@ export default function ContentBoard({ me, compact = false }) {
           <Stat label="Müşteri" value={rows.length} />
         </div>
 
+        {rows.length > 0 && totals.plannedToday === 0 && board.today >= board.weekStart && board.today <= board.weekEnd && (
+          <div className="mt-3 text-xs bg-amber-50 border border-amber-200 text-amber-800 rounded-xl px-3 py-2 flex flex-wrap items-center gap-2">
+            <AlertTriangle className="w-4 h-4 shrink-0" />
+            <span>Bugün hiçbir müşterinin paylaşım günü değil. Her gün paylaşım yapılıyorsa paylaşım günlerini güncelleyin.</span>
+            {me?.is_admin && <button onClick={() => setDaysOpen(true)} className="ml-auto font-bold underline">Günleri düzenle</button>}
+          </div>
+        )}
+
         <div className="flex flex-wrap items-center gap-2 mt-4">
           {view === 'list' && (
             <div className="flex gap-1 overflow-x-auto">
@@ -116,6 +125,9 @@ export default function ContentBoard({ me, compact = false }) {
               ))}
             </div>
           )}
+          {me?.is_admin && rows.length > 0 && (
+            <button onClick={() => setDaysOpen(true)} className={btnGhost + ' !py-1.5 text-xs'}><CalendarCog className="w-3.5 h-3.5" />Paylaşım günleri</button>
+          )}
           {mineCount > 0 && (
             <label className="ml-auto flex items-center gap-1.5 text-xs font-medium text-slate-600 cursor-pointer">
               <input type="checkbox" className="accent-indigo-600" checked={onlyMine} onChange={(e) => setOnlyMine(e.target.checked)} />
@@ -124,6 +136,8 @@ export default function ContentBoard({ me, compact = false }) {
           )}
         </div>
       </div>
+
+      {daysOpen && <PostingDaysModal onClose={() => setDaysOpen(false)} onSaved={(msg) => { setDaysOpen(false); notify(msg); load(); }} notify={notify} />}
 
       {rows.length === 0 ? (
         <div className="bg-white rounded-2xl border border-slate-200"><EmptyState icon={Film} title="Aktif müşteri yok" text="Müşteriler sekmesinden sözleşmeli işletme eklendiğinde burada listelenir." /></div>
@@ -273,5 +287,38 @@ function WeekGrid({ board, rows, today }) {
         <span className="inline-flex items-center gap-1"><b className="text-rose-500">!</b> Planlı günde paylaşım yapılmadı</span>
       </div>
     </div>
+  );
+}
+
+function PostingDaysModal({ onClose, onSaved, notify }) {
+  const [days, setDays] = useState([1, 2, 3, 4, 5, 6]);
+  const [saving, setSaving] = useState(false);
+  const toggle = (d) => setDays(x => (x.includes(d) ? x.filter(v => v !== d) : [...x, d].sort()));
+  const save = async () => {
+    setSaving(true);
+    try {
+      onSaved((await setPostingDays({ days })).message);
+    } catch (err) {
+      notify(errMsg(err), 'error');
+    } finally {
+      setSaving(false);
+    }
+  };
+  return (
+    <Modal open onClose={onClose} title="Paylaşım günleri (tüm aktif müşteriler)"
+      subtitle="Seçilen günlerde her müşteri editörün 'bugün paylaşım yapılacak' listesine düşer."
+      footer={<><button className={btnGhost} onClick={onClose}>Vazgeç</button><button className={btnPrimary} disabled={saving || !days.length} onClick={save}>{saving ? 'Kaydediliyor…' : 'Tüm müşterilere uygula'}</button></>}>
+      <div className="flex gap-1.5">
+        {WEEKDAYS.map((d, i) => (
+          <button key={d} type="button" onClick={() => toggle(i + 1)} className={`flex-1 py-2.5 rounded-lg text-xs font-bold border ${days.includes(i + 1) ? 'bg-indigo-600 text-white border-indigo-600' : 'bg-white text-slate-500 border-slate-200'}`}>{d}</button>
+        ))}
+      </div>
+      <div className="flex gap-2 mt-3 text-xs">
+        <button className="underline text-indigo-600" onClick={() => setDays([1, 2, 3, 4, 5, 6, 7])}>Her gün</button>
+        <button className="underline text-indigo-600" onClick={() => setDays([1, 2, 3, 4, 5, 6])}>Pzt–Cmt</button>
+        <button className="underline text-indigo-600" onClick={() => setDays([1, 2, 3, 4, 5])}>Hafta içi</button>
+      </div>
+      <p className="text-[11px] text-slate-500 mt-3">Tek bir müşterinin günlerini farklı yapmak için Müşteriler sayfasından o müşteriyi düzenleyin. Haftalık post/reels hedefi de müşteri kartından ayarlanır.</p>
+    </Modal>
   );
 }
