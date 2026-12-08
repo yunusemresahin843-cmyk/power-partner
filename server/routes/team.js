@@ -1,7 +1,6 @@
 const express = require('express');
 const router = express.Router();
 const db = require('../db');
-const { hashPassword, verifyPassword, isHashed, createSession, destroySession, destroyUserSessions, readToken, requireAdmin } = require('../auth');
 
 const ROLE_COLORS = {
   'Soğuk Arama': '#0284c7',
@@ -73,7 +72,7 @@ router.get('/roles', async (req, res) => {
 });
 
 // Yeni özel rol ekle
-router.post('/roles', requireAdmin, async (req, res) => {
+router.post('/roles', async (req, res) => {
   try {
     const { role } = req.body;
     if (!role || !role.trim()) {
@@ -123,7 +122,7 @@ router.get('/members', async (req, res) => {
 });
 
 // Yeni ekip üyesi ekle (users tablosu ile tam senkron)
-router.post('/members', requireAdmin, async (req, res) => {
+router.post('/members', async (req, res) => {
   try {
     const { name, role, email, phone, color, password, username } = req.body;
     if (!name) return res.status(400).json({ error: 'İsim gereklidir.' });
@@ -148,7 +147,7 @@ router.post('/members', requireAdmin, async (req, res) => {
     await db.run(`
       INSERT INTO users (username, password, name, role, person)
       VALUES (?, ?, ?, ?, ?)
-    `, finalUsername, hashPassword(password ? password.trim() : '123'), name.trim(), userRole, name.trim());
+    `, finalUsername, password ? password.trim() : '123', name.trim(), userRole, name.trim());
 
     const created = await db.get('SELECT * FROM team_members WHERE id = ?', result.lastInsertRowid);
     res.json({ success: true, data: created });
@@ -158,7 +157,7 @@ router.post('/members', requireAdmin, async (req, res) => {
 });
 
 // Ekip üyesi sil (users tablosundan da temizle)
-router.delete('/members/:id', requireAdmin, async (req, res) => {
+router.delete('/members/:id', async (req, res) => {
   try {
     const memberId = req.params.id;
     const member = await db.get('SELECT * FROM team_members WHERE id = ?', memberId);
@@ -166,7 +165,6 @@ router.delete('/members/:id', requireAdmin, async (req, res) => {
       const u = await db.get('SELECT id, username FROM users WHERE LOWER(name) = LOWER(?)', member.name.trim());
       if (u && u.username.toLowerCase() !== 'admin') {
         await db.run('DELETE FROM users WHERE id = ?', u.id);
-        await destroyUserSessions(u.id);
       }
     }
     // Bağlı işleri boşa çıkar veya sil
@@ -201,7 +199,7 @@ router.get('/categories', async (req, res) => {
 });
 
 // Yeni kategori ekle
-router.post('/categories', requireAdmin, async (req, res) => {
+router.post('/categories', async (req, res) => {
   try {
     const { name, description, default_member_id, color } = req.body;
     if (!name) return res.status(400).json({ error: 'Kategori adı gereklidir.' });
@@ -236,42 +234,20 @@ router.post('/login', async (req, res) => {
       WHERE LOWER(username) = LOWER(?)
     `, username.trim());
 
-    if (!user || !verifyPassword(password.trim(), user.password)) {
+    if (!user || user.password !== password.trim()) {
       return res.status(401).json({ error: 'Kullanıcı adı veya şifre hatalı.' });
     }
 
-    // Eski düz metin şifreyi güvenli hash'e yükselt
-    if (!isHashed(user.password)) {
-      await db.run('UPDATE users SET password = ? WHERE id = ?', hashPassword(password.trim()), user.id);
-    }
-
-    const token = await createSession(user.id);
-
     // Şifreyi yanıttan çıkar
     const { password: _, ...userSafe } = user;
-    res.json({ success: true, user: userSafe, token });
-  } catch (err) {
-    res.status(500).json({ error: err.message });
-  }
-});
-
-// Oturum bilgisi
-router.get('/me', (req, res) => {
-  res.json({ user: req.user });
-});
-
-// Çıkış Yap
-router.post('/logout', async (req, res) => {
-  try {
-    await destroySession(readToken(req));
-    res.json({ success: true });
+    res.json({ success: true, user: userSafe });
   } catch (err) {
     res.status(500).json({ error: err.message });
   }
 });
 
 // Tüm kullanıcıları listele (Admin için)
-router.get('/users', requireAdmin, async (req, res) => {
+router.get('/users', async (req, res) => {
   try {
     const users = await db.all('SELECT id, username, name, role, person, created_at FROM users ORDER BY id ASC');
     res.json({ data: users });
@@ -281,7 +257,7 @@ router.get('/users', requireAdmin, async (req, res) => {
 });
 
 // Yeni kullanıcı oluştur (Admin için)
-router.post('/users', requireAdmin, async (req, res) => {
+router.post('/users', async (req, res) => {
   try {
     const { username, password, name, role, person } = req.body;
     if (!username || !password || !name) {
@@ -301,7 +277,7 @@ router.post('/users', requireAdmin, async (req, res) => {
     const result = await db.run(`
       INSERT INTO users (username, password, name, role, person)
       VALUES (?, ?, ?, ?, ?)
-    `, trimmedUser, hashPassword(password.trim()), name.trim(), finalRole, person || name.trim());
+    `, trimmedUser, password.trim(), name.trim(), finalRole, person || name.trim());
 
     // Otomatik olarak team_members tablosuna da ekleyelim (eğer yoksa) veya güncelleyelim
     const existingMember = await db.get('SELECT id FROM team_members WHERE LOWER(name) = LOWER(?)', name.trim());
@@ -327,15 +303,10 @@ router.put('/users/:id/password', async (req, res) => {
       return res.status(400).json({ error: 'Yeni şifre boş olamaz.' });
     }
 
-    if (req.user.role !== 'admin' && Number(req.user.id) !== Number(userId)) {
-      return res.status(403).json({ error: 'Yalnızca kendi şifrenizi değiştirebilirsiniz.' });
-    }
-
     const user = await db.get('SELECT id, username, name FROM users WHERE id = ?', userId);
     if (!user) return res.status(404).json({ error: 'Kullanıcı bulunamadı.' });
 
-    await db.run('UPDATE users SET password = ? WHERE id = ?', hashPassword(newPassword.trim()), userId);
-    if (Number(req.user.id) !== Number(userId)) await destroyUserSessions(userId);
+    await db.run('UPDATE users SET password = ? WHERE id = ?', newPassword.trim(), userId);
     res.json({ success: true, message: `${user.name} kullanıcısının şifresi başarıyla güncellendi.` });
   } catch (err) {
     res.status(500).json({ error: err.message });
@@ -343,7 +314,7 @@ router.put('/users/:id/password', async (req, res) => {
 });
 
 // Kullanıcı sil (Admin için)
-router.delete('/users/:id', requireAdmin, async (req, res) => {
+router.delete('/users/:id', async (req, res) => {
   try {
     const userId = req.params.id;
     const user = await db.get('SELECT * FROM users WHERE id = ?', userId);
@@ -362,7 +333,6 @@ router.delete('/users/:id', requireAdmin, async (req, res) => {
     }
 
     await db.run('DELETE FROM users WHERE id = ?', userId);
-    await destroyUserSessions(userId);
     res.json({ success: true, message: `${user.name} personeli ve kullanıcı hesabı silindi.` });
   } catch (err) {
     res.status(500).json({ error: err.message });

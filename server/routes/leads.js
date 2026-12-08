@@ -1,7 +1,6 @@
 ﻿const express = require('express');
 const router = express.Router();
 const db = require('../db');
-const { requireAdmin } = require('../auth');
 const GoogleMapsService = require('../services/googleMapsService');
 const { analyzePhoneNumber } = require('../services/phoneAnalyzer');
 
@@ -472,7 +471,7 @@ router.post('/requeue-unreachable', async (req, res) => {
 });
 
 // Admin: Günlük Arama Listesini Temizle (Sadece aranmamış 'arama_listesi' durumundakiler)
-router.post('/admin/clear-queue', requireAdmin, async (req, res) => {
+router.post('/admin/clear-queue', async (req, res) => {
   try {
     const queueRows = await db.all("SELECT id FROM leads WHERE status = 'arama_listesi'");
     const queueLeads = queueRows.map(r => r.id);
@@ -491,7 +490,7 @@ router.post('/admin/clear-queue', requireAdmin, async (req, res) => {
 });
 
 // Admin: Tüm İşletmeleri ve Arama Kayıtlarını Sıfırla
-router.post('/admin/clear-all', requireAdmin, async (req, res) => {
+router.post('/admin/clear-all', async (req, res) => {
   try {
     await db.run('DELETE FROM call_logs');
     await db.run('DELETE FROM jobs');

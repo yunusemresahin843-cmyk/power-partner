@@ -185,94 +185,6 @@ async function initDb() {
       FOREIGN KEY(source_lead_id) REFERENCES leads(id)
     );`);
 
-    // ==========================================
-    // AJANS OPERASYON MODÜLÜ (Sosyal Medya Yönetimi)
-    // ==========================================
-    await client.execute(`CREATE TABLE IF NOT EXISTS sessions (
-      token_hash TEXT PRIMARY KEY,
-      user_id INTEGER NOT NULL,
-      created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
-      expires_at TEXT NOT NULL
-    );`);
-
-    // Yıllık sözleşmeli müşteri işletmeler
-    await client.execute(`CREATE TABLE IF NOT EXISTS clients (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
-      name TEXT NOT NULL,
-      sector TEXT,
-      district TEXT,
-      address TEXT,
-      contact_name TEXT,
-      contact_phone TEXT,
-      instagram TEXT,
-      other_socials TEXT,
-      drive_link TEXT,
-      package_name TEXT,
-      monthly_fee REAL,
-      contract_start TEXT,
-      contract_end TEXT,
-      weekly_posts INTEGER DEFAULT 3,
-      weekly_reels INTEGER DEFAULT 2,
-      weekly_stories INTEGER DEFAULT 0,
-      posting_days TEXT DEFAULT '[1,3,5]',
-      visit_interval_days INTEGER DEFAULT 14,
-      shoot_interval_days INTEGER DEFAULT 14,
-      next_visit_date TEXT,
-      next_shoot_date TEXT,
-      pr_user_id INTEGER,
-      shoot_user_id INTEGER,
-      editor_user_id INTEGER,
-      status TEXT DEFAULT 'aktif',
-      satisfaction INTEGER,
-      source_lead_id INTEGER,
-      notes TEXT,
-      created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
-      updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
-    );`);
-
-    // Ziyaret, çekim, içerik, lojistik, satış görevleri
-    await client.execute(`CREATE TABLE IF NOT EXISTS agency_tasks (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
-      client_id INTEGER,
-      lead_id INTEGER,
-      type TEXT NOT NULL,
-      title TEXT NOT NULL,
-      description TEXT,
-      location TEXT,
-      assigned_user_id INTEGER,
-      due_date TEXT,
-      due_time TEXT,
-      status TEXT DEFAULT 'bekliyor',
-      origin TEXT DEFAULT 'manuel',
-      report TEXT,
-      completion_note TEXT,
-      drive_link TEXT,
-      completed_at TEXT,
-      completed_by INTEGER,
-      created_by INTEGER,
-      created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
-      updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
-    );`);
-
-    // Editörün günlük paylaşım tikleri
-    await client.execute(`CREATE TABLE IF NOT EXISTS content_logs (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
-      client_id INTEGER NOT NULL,
-      log_date TEXT NOT NULL,
-      content_type TEXT NOT NULL,
-      user_id INTEGER,
-      note TEXT,
-      link TEXT,
-      created_at DATETIME DEFAULT CURRENT_TIMESTAMP
-    );`);
-
-    await client.execute('CREATE INDEX IF NOT EXISTS idx_sessions_user ON sessions(user_id);');
-    await client.execute('CREATE INDEX IF NOT EXISTS idx_clients_status ON clients(status);');
-    await client.execute('CREATE INDEX IF NOT EXISTS idx_agency_tasks_user ON agency_tasks(assigned_user_id, status, due_date);');
-    await client.execute('CREATE INDEX IF NOT EXISTS idx_agency_tasks_client ON agency_tasks(client_id, type, status);');
-    await client.execute('CREATE INDEX IF NOT EXISTS idx_agency_tasks_due ON agency_tasks(due_date);');
-    await client.execute('CREATE INDEX IF NOT EXISTS idx_content_logs_date ON content_logs(log_date, client_id);');
-
     // Hızlı sorgular için performans indeksleri
     await client.execute('CREATE INDEX IF NOT EXISTS idx_leads_status ON leads(status);');
     await client.execute('CREATE INDEX IF NOT EXISTS idx_leads_district ON leads(district);');
@@ -292,7 +204,7 @@ async function initDb() {
   }
 }
 
-db.ready = initDb().catch(console.error);
+initDb().catch(console.error);
 
 module.exports = db;
 

@@ -1,7 +1,6 @@
 const express = require('express');
 const router = express.Router();
 const db = require('../db');
-const { requireAdmin } = require('../auth');
 const axios = require('axios');
 
 let cachedSettings = null;
@@ -35,7 +34,7 @@ router.get('/', async (req, res) => {
 });
 
 // Ayarları kaydet
-router.post('/', requireAdmin, async (req, res) => {
+router.post('/', async (req, res) => {
   try {
     const { google_maps_api_key, default_city } = req.body;
 
@@ -60,7 +59,7 @@ router.post('/', requireAdmin, async (req, res) => {
 });
 
 // Google Maps API Anahtarını Test Et (Hem Yeni Places API v1 hem de Klasik Places API'yi dener)
-router.post('/test-key', requireAdmin, async (req, res) => {
+router.post('/test-key', async (req, res) => {
   let { key } = req.body;
   if (!key || typeof key !== 'string' || key.trim().length < 10) {
     return res.status(400).json({ 
@@ -155,7 +154,7 @@ router.post('/test-key', requireAdmin, async (req, res) => {
 });
 
 // JSON Veri Yedeği İndir
-router.get('/backup', requireAdmin, async (req, res) => {
+router.get('/backup', async (req, res) => {
   try {
     const settings = await db.all('SELECT * FROM settings');
     const teamMembers = await db.all('SELECT * FROM team_members');
@@ -163,9 +162,6 @@ router.get('/backup', requireAdmin, async (req, res) => {
     const leads = await db.all('SELECT * FROM leads');
     const jobs = await db.all('SELECT * FROM jobs');
     const callLogs = await db.all('SELECT * FROM call_logs');
-    const clients = await db.all('SELECT * FROM clients');
-    const agencyTasks = await db.all('SELECT * FROM agency_tasks');
-    const contentLogs = await db.all('SELECT * FROM content_logs');
 
     const backup = {
       exportDate: new Date().toISOString(),
@@ -175,10 +171,7 @@ router.get('/backup', requireAdmin, async (req, res) => {
       categories,
       leads,
       jobs,
-      callLogs,
-      clients,
-      agencyTasks,
-      contentLogs
+      callLogs
     };
 
     res.setHeader('Content-Type', 'application/json');
@@ -190,7 +183,7 @@ router.get('/backup', requireAdmin, async (req, res) => {
 });
 
 // JSON Veri Yedeği Geri Yükle
-router.post('/restore', requireAdmin, async (req, res) => {
+router.post('/restore', async (req, res) => {
   try {
     const data = req.body;
     if (!data || typeof data !== 'object') {
