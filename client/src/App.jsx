@@ -7,19 +7,33 @@ import MemberDashboard from './components/MemberDashboard';
 import CalendarView from './components/CalendarView';
 import SettingsModal from './components/SettingsModal';
 import LoginModal from './components/LoginModal';
-import { getSettings, getLeads, getTeamMembers, getCategories } from './api';
+import AgencyDashboard from './components/agency/AgencyDashboard';
+import AgencyToday from './components/agency/AgencyToday';
+import WeekPlan from './components/agency/WeekPlan';
+import ClientsView from './components/agency/ClientsView';
+import ContentBoard from './components/agency/ContentBoard';
+import { getSettings, getLeads, getTeamMembers, getCategories, getAgencyMeta, logoutSession, SESSION_KEY } from './api';
+
+const defaultTabFor = (user) => {
+  if (!user) return 'today';
+  if (user.role === 'admin') return 'ops';
+  if (/soğuk arama/i.test(user.role || '')) return 'calls';
+  return 'today';
+};
 
 export default function App() {
   const [authUser, setAuthUser] = useState(() => {
     try {
       const saved = localStorage.getItem('powerpartner_auth_user');
-      return saved ? JSON.parse(saved) : null;
+      // Oturum anahtarı olmayan eski girişler yeniden giriş yapmalı
+      return saved && localStorage.getItem(SESSION_KEY) ? JSON.parse(saved) : null;
     } catch {
       return null;
     }
   });
 
-  const [activeTab, setActiveTab] = useState('calls');
+  const [activeTab, setActiveTab] = useState(() => defaultTabFor(authUser));
+  const [agencyStaff, setAgencyStaff] = useState([]);
   const [stats, setStats] = useState(null);
   const [settings, setSettings] = useState(null);
   const [teamMembers, setTeamMembers] = useState([]);
@@ -32,18 +46,27 @@ export default function App() {
   // Oturum açıldığında veya değiştiğinde aktif tab ve kullanıcı ayarla
   useEffect(() => {
     if (authUser) {
-      if (authUser.role === 'admin') {
-        setActiveTab('finder');
-      } else {
-        setActiveTab('calls');
-      }
+      setActiveTab(defaultTabFor(authUser));
     }
   }, [authUser]);
 
   const handleLogout = () => {
+    if (localStorage.getItem(SESSION_KEY)) logoutSession().catch(() => {});
     localStorage.removeItem('powerpartner_auth_user');
+    localStorage.removeItem(SESSION_KEY);
     setAuthUser(null);
   };
+
+  // Sunucu oturumun süresinin dolduğunu bildirirse giriş ekranına dön
+  useEffect(() => {
+    const onExpired = () => {
+      localStorage.removeItem('powerpartner_auth_user');
+      localStorage.removeItem(SESSION_KEY);
+      setAuthUser(null);
+    };
+    window.addEventListener('pp-auth-expired', onExpired);
+    return () => window.removeEventListener('pp-auth-expired', onExpired);
+  }, []);
 
   const handleLoginSuccess = (user) => {
     setAuthUser(user);
@@ -55,6 +78,8 @@ export default function App() {
   };
 
   const refreshGlobalData = async () => {
+    if (!authUser) return;
+    getAgencyMeta().then(m => setAgencyStaff(m.staff || [])).catch(() => {});
     try {
       const [settingsRes, leadsRes, membersRes, catsRes] = await Promise.all([
         getSettings(),
@@ -113,6 +138,13 @@ export default function App() {
       {/* Ana İçerik Alanı */}
       <main className="flex-1 max-w-7xl w-full mx-auto px-2.5 sm:px-6 lg:px-8 py-3.5 sm:py-6 min-w-0 max-w-full overflow-x-hidden">
         
+        {/* AJANS OPERASYON */}
+        {activeTab === 'ops' && isAdmin && <AgencyDashboard me={authUser} staff={agencyStaff} onNavigate={setActiveTab} />}
+        {activeTab === 'today' && <AgencyToday me={authUser} staff={agencyStaff} onNavigate={setActiveTab} />}
+        {activeTab === 'plan' && <WeekPlan me={authUser} staff={agencyStaff} />}
+        {activeTab === 'clients' && <ClientsView me={authUser} staff={agencyStaff} />}
+        {activeTab === 'content' && <ContentBoard me={authUser} />}
+
         {/* 1-4. ADIM: İŞLETME BULUCU (GOOGLE MAPS - YALNIZCA ADMİN) */}
         {activeTab === 'finder' && isAdmin && (
           <LeadFinder
@@ -170,7 +202,7 @@ export default function App() {
 
       {/* Alt Bilgi */}
       <footer className="bg-white border-t border-slate-200 py-4 text-center text-xs text-slate-400">
-        <p>PowerPartner CRM • Google Maps Aday Avcısı & İş Dağıtım Sistemi</p>
+        <p>PowerPartner CRM • Sosyal Medya Ajansı Operasyon & Satış Sistemi</p>
       </footer>
 
     </div>

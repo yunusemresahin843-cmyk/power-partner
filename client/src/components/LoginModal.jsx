@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { LogIn, Shield, User, Key, AlertCircle } from 'lucide-react';
-import { loginUser } from '../api';
+import { loginUser, SESSION_KEY } from '../api';
 
 export default function LoginModal({ onLoginSuccess }) {
   const [username, setUsername] = useState('');
@@ -20,6 +20,7 @@ export default function LoginModal({ onLoginSuccess }) {
       const res = await loginUser({ username: username.trim(), password: password.trim() });
       if (res.success) {
         localStorage.setItem('powerpartner_auth_user', JSON.stringify(res.user));
+        localStorage.setItem(SESSION_KEY, res.token);
         onLoginSuccess(res.user);
       }
     } catch (err) {

@@ -20,6 +20,16 @@ const jobsRoutes = require('./routes/jobs');
 const teamRoutes = require('./routes/team');
 const calendarRoutes = require('./routes/calendar');
 const ownerRoutes = require('./routes/owner');
+const agencyRoutes = require('./routes/agency');
+const { requireAuth } = require('./auth');
+
+// Kimlik doğrulama kapısı: giriş, sağlık kontrolü ve kendi token'ı olan sahip asistanı hariç
+// tüm API uçları geçerli bir oturum ister.
+const PUBLIC_API = new Set(['/team/login', '/health']);
+app.use('/api', (req, res, next) => {
+  if (PUBLIC_API.has(req.path) || req.path.startsWith('/owner')) return next();
+  return requireAuth(req, res, next);
+});
 
 app.use('/api/settings', settingsRoutes);
 app.use('/api/leads', leadsRoutes);
@@ -27,6 +37,7 @@ app.use('/api/jobs', jobsRoutes);
 app.use('/api/team', teamRoutes);
 app.use('/api/calendar', calendarRoutes);
 app.use('/api/owner', ownerRoutes);
+app.use('/api/agency', agencyRoutes);
 
 // Health check
 app.get('/api/health', (req, res) => {
