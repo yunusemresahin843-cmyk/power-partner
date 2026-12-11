@@ -42,6 +42,7 @@
   const ext = t => (t === 'telefon' || t === 'mail') ? '' : ' target="_blank" rel="noopener"';
 
   document.title = K.ad || 'Kartvizit';
+  if (K.renk) document.documentElement.style.setProperty('--accent', K.renk);
   const cover = K.kapak ? `style="background-image:url('${esc(K.kapak)}')"` : '';
   const logo = K.logo ? `style="background-image:url('${esc(K.logo)}')"` : '';
   const initial = K.logo ? '' : esc((K.ad || '?').trim().charAt(0));

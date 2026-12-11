@@ -7,15 +7,15 @@ body{background:var(--bg);color:var(--text);font-family:'Roboto','Inter',system-
 .page{max-width:480px;margin:0 auto}
 
 /* Kapak + logo */
-.cover{height:190px;background:linear-gradient(135deg,#1b2742,#0c1322) center/cover no-repeat;position:relative}
+.cover{height:190px;background:radial-gradient(90% 120% at 50% 0%,color-mix(in srgb,var(--accent) 35%,#0c1322),#0c1322) center/cover no-repeat;position:relative}
 .cover::after{content:"";position:absolute;inset:0;background:linear-gradient(to bottom,transparent 45%,var(--bg))}
 .logo{width:112px;height:112px;border-radius:50%;margin:-56px auto 0;position:relative;z-index:1;
   background:var(--panel) center/cover no-repeat;border:4px solid var(--bg);
-  box-shadow:0 0 0 2px rgba(255,122,47,.35),0 0 28px rgba(255,122,47,.35);
+  box-shadow:0 0 0 2px color-mix(in srgb,var(--accent) 45%,transparent),0 0 28px color-mix(in srgb,var(--accent) 40%,transparent);
   display:flex;align-items:center;justify-content:center;font:700 40px 'Roboto',sans-serif;color:var(--accent)}
 h1{font-size:28px;font-weight:700;text-align:center;margin:18px 20px 0;line-height:1.2}
 .tag{display:block;width:fit-content;max-width:calc(100% - 40px);margin:14px auto 0;padding:8px 18px;border-radius:999px;
-  border:1.5px solid rgba(255,122,47,.55);background:rgba(255,122,47,.12);color:var(--accent);
+  border:1.5px solid color-mix(in srgb,var(--accent) 55%,transparent);background:color-mix(in srgb,var(--accent) 12%,transparent);color:var(--accent);
   font-size:14px;font-weight:700;letter-spacing:.04em;text-align:center;text-transform:uppercase}
 
 /* Hızlı erişim ikonları */
