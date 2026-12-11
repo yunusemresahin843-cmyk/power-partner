@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex">
+<title>QR Kod & Stand</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{--bg:#0A0E1A;--panel:#121826;--border:#242D42;--text:#F1F3F9;--dim:#8B93A9;--accent:#FF6A1A;--accent2:#FF8C42}
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:var(--bg);color:var(--text);font-family:'Inter',system-ui,sans-serif;padding:32px 20px;display:flex;justify-content:center}
+  .wrap{width:100%;max-width:920px;display:grid;grid-template-columns:1fr 1fr;gap:32px;align-items:start}
+  @media (max-width:760px){.wrap{grid-template-columns:1fr}}
+  h1{font:700 24px 'Space Grotesk',sans-serif;margin-bottom:6px}
+  .hint{color:var(--dim);font-size:14px;line-height:1.5;margin-bottom:24px}
+  label{display:block;font-size:13px;color:var(--dim);margin:16px 0 6px}
+  input{width:100%;padding:12px 14px;border-radius:12px;border:1px solid var(--border);background:var(--panel);color:var(--text);font:inherit}
+  input:focus{outline:none;border-color:var(--accent)}
+  .btns{display:flex;gap:10px;flex-wrap:wrap;margin-top:24px}
+  button{flex:1;min-width:140px;padding:13px 16px;border-radius:12px;border:1px solid var(--border);background:var(--panel);color:var(--text);font:600 15px 'Inter',sans-serif;cursor:pointer}
+  button.primary{background:linear-gradient(135deg,var(--accent),var(--accent2));border-color:transparent;color:#fff}
+  button:hover{border-color:var(--accent)}
+
+  /* Stand önizleme — A6 dikey oran (105x148mm) */
+  .stand{
+    width:100%;aspect-ratio:105/148;background:#fff;color:#0A0E1A;border-radius:18px;
+    display:flex;flex-direction:column;align-items:center;justify-content:space-between;
+    padding:8% 9% 6%;text-align:center;box-shadow:0 20px 60px rgba(0,0,0,.4)
+  }
+  .s-top{display:flex;flex-direction:column;align-items:center;gap:6px}
+  .s-name{font:700 clamp(20px,5.2vw,34px)/1.15 'Space Grotesk',sans-serif}
+  .s-head{font:600 clamp(13px,2.6vw,17px) 'Inter',sans-serif;color:#555;letter-spacing:.02em}
+  .s-qr{width:72%;aspect-ratio:1;padding:4%;border:3px solid var(--accent);border-radius:16px;background:#fff}
+  .s-qr canvas{width:100%;height:100%;display:block;image-rendering:pixelated}
+  .s-foot{font:500 clamp(11px,2.2vw,14px) 'Inter',sans-serif;color:#555;display:flex;flex-direction:column;gap:4px}
+  .s-foot b{color:var(--accent);font-weight:600}
+
+  @media print{
+    @page{size:105mm 148mm;margin:0}
+    body{background:#fff;padding:0;display:block}
+    .wrap{display:block;max-width:none}
+    .panel{display:none}
+    .stand{width:105mm;height:148mm;aspect-ratio:auto;border-radius:0;box-shadow:none}
+    .s-name{font-size:30px}.s-head{font-size:15px}.s-foot{font-size:12px}
+    *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="panel">
+    <h1>QR Kod & Stand</h1>
+    <p class="hint">QR kod, aşağıdaki adrese yönlendirir. Bu sayfa canlı sitede açıldığında adres otomatik doğru gelir. Yazıları değiştirip PNG indirebilir veya standı (A6) yazdırabilirsiniz.</p>
+    <label for="url">QR'ın açacağı adres</label>
+    <input id="url">
+    <label for="name">İşletme adı</label>
+    <input id="name" value="İşletme Adı">
+    <label for="head">Üst yazı</label>
+    <input id="head" value="Bizi takip edin">
+    <label for="foot">Alt yazı</label>
+    <input id="foot" value="Kameranızla okutun">
+    <div class="btns">
+      <button class="primary" id="png">QR'ı PNG indir</button>
+      <button id="print">Standı yazdır</button>
+    </div>
+  </div>
+
+  <div class="stand" id="stand">
+    <div class="s-top">
+      <div class="s-head" id="sHead"></div>
+      <div class="s-name" id="sName"></div>
+    </div>
+    <div class="s-qr"><canvas id="qr"></canvas></div>
+    <div class="s-foot"><b>Instagram · Web · Menü</b><span id="sFoot"></span></div>
+  </div>
+</div>
+
+<script src="qrcode.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const params = new URLSearchParams(location.search);
+$('url').value = params.get('u') ||
+  (location.protocol.startsWith('http') ? location.origin + '/link/' : 'https://ornek.com/link/');
+
+qrcode.stringToBytes = qrcode.stringToBytesFuncs['UTF-8'];
+
+// QR'ı verilen canvas'a çizer. scale = modül başına piksel.
+function drawQR(canvas, text, scale, quiet) {
+  const qr = qrcode(0, 'Q');
+  qr.addData(text);
+  qr.make();
+  const n = qr.getModuleCount(), size = (n + quiet * 2) * scale;
+  canvas.width = canvas.height = size;
+  const ctx = canvas.getContext('2d');
+  ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, size, size);
+  ctx.fillStyle = '#0A0E1A';
+  for (let r = 0; r < n; r++)
+    for (let c = 0; c < n; c++)
+      if (qr.isDark(r, c)) ctx.fillRect((c + quiet) * scale, (r + quiet) * scale, scale, scale);
+}
+
+function render() {
+  const url = $('url').value.trim();
+  $('sName').textContent = $('name').value;
+  $('sHead').textContent = $('head').value;
+  $('sFoot').textContent = $('foot').value;
+  if (url) drawQR($('qr'), url, 16, 0);
+}
+['url','name','head','foot'].forEach(id => $(id).addEventListener('input', render));
+
+$('png').onclick = () => {
+  const c = document.createElement('canvas');
+  drawQR(c, $('url').value.trim(), 32, 4);   // yüksek çözünürlük + sessiz bölge
+  const a = document.createElement('a');
+  const tr = {ç:'c',ğ:'g',ı:'i',ö:'o',ş:'s',ü:'u'};
+  const slug = ($('name').value || 'link').toLocaleLowerCase('tr')
+    .replace(/[çğıöşü]/g, ch => tr[ch]).normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'link';
+  a.download = 'qr-' + slug + '.png';
+  c.toBlob(blob => {
+    a.href = URL.createObjectURL(blob);
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  }, 'image/png');
+};
+$('print').onclick = () => window.print();
+render();
+</script>
+</body>
+</html>
