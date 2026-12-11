@@ -20,6 +20,7 @@ html,body{width:1080px;height:1920px;overflow:hidden;background:#120200}
 #flash{position:absolute;inset:0;background:radial-gradient(circle at 50% 45%,#fff3d6,#ffb36b 60%,#ff6a1a);mix-blend-mode:screen;opacity:0}
 #stage{position:absolute;inset:0;transform-origin:50% 45%}
 .scene{position:absolute;inset:0;display:none}
+.ov{position:absolute;left:0;right:0;text-align:center;display:none;transform-origin:50% 40%}
 .abs{position:absolute;left:0;right:0;text-align:center}
 .anton{font-family:'Anton',sans-serif;line-height:.9;letter-spacing:2px}
 .chrome{font-family:'Anton',sans-serif;color:transparent;
@@ -58,6 +59,18 @@ html,body{width:1080px;height:1920px;overflow:hidden;background:#120200}
   <div class="leak" id="leak1" style="width:1400px;height:1400px;background:radial-gradient(circle,rgba(255,190,90,.55),transparent 65%)"></div>
   <div class="leak" id="leak2" style="width:1200px;height:1200px;background:radial-gradient(circle,rgba(255,60,20,.5),transparent 65%)"></div>
   <div id="stage">
+    <div class="scene" id="foot">
+      <img id="fimg" style="position:absolute;left:0;top:0;width:1080px;height:1920px;object-fit:cover;transform-origin:50% 45%">
+      <div style="position:absolute;inset:0;background:radial-gradient(120% 70% at 50% 50%,rgba(0,0,0,.05),rgba(0,0,0,.55)),linear-gradient(180deg,rgba(40,5,0,.25),transparent 30%,transparent 65%,rgba(40,5,0,.55))"></div>
+      <div id="fov">
+        <div class="ov" id="ov_i1" style="top:720px"><div style="font-family:Montserrat;font-weight:800;font-size:60px;letter-spacing:24px;color:#fff1d6;text-shadow:0 4px 20px rgba(0,0,0,.8)">BU HAFTA</div><div class="gold" style="font-size:210px;line-height:1.05">NELER VAR?</div></div>
+        <div class="ov" id="ov_i2" style="top:640px"><span class="pill">ÇARŞAMBA</span><div class="gold" style="font-size:420px;line-height:1">1+1</div></div>
+        <div class="ov" id="ov_i3" style="top:680px"><span class="pill">CUMA</span><div class="chrome" style="font-size:200px;line-height:1.05;margin-top:20px">EMİR LUCA</div></div>
+        <div class="ov" id="ov_i4" style="top:720px"><div class="serif" style="font-size:190px;color:#ffe5a3;text-shadow:0 8px 0 #7a2d00,0 0 60px rgba(255,200,90,.8)">Kutsal</div><div class="chrome" style="font-size:200px;line-height:1">CUMARTESİ</div></div>
+        <div class="ov" id="ov_i5" style="top:640px"><span class="pill">PAZAR</span><div class="chrome" style="font-size:230px;line-height:1;margin-top:20px">ÖĞRENCİ</div><div class="gold" style="font-size:230px;line-height:1">GECESİ</div></div>
+        <div class="ov" id="ov_i6" style="top:760px"><div class="anton white" style="font-size:190px;line-height:1">SENİ</div><div class="gold" style="font-size:190px;line-height:1.05">BEKLİYORUZ</div></div>
+      </div>
+    </div>
 
     <!-- S0 INTRO -->
     <div class="scene" id="s0">
@@ -82,9 +95,9 @@ html,body{width:1080px;height:1920px;overflow:hidden;background:#120200}
 
     <!-- S2 CUMA -->
     <div class="scene" id="s2">
-      <div class="polaroid" id="p1"><div class="in" id="p1in"></div><div class="cap">cuma</div></div>
-      <div class="polaroid" id="p3"><div class="in" id="p3in"></div><div class="cap">dj set</div></div>
-      <div class="polaroid" id="p2"><div class="in" id="p2in"></div><div class="cap">sahnede</div></div>
+      <div class="polaroid" id="p1"><div class="in" id="p1in"></div><div class="cap">liverpool</div></div>
+      <div class="polaroid" id="p3"><div class="in" id="p3in"></div><div class="cap">şişeler</div></div>
+      <div class="polaroid" id="p2"><div class="in" id="p2in"></div><div class="cap">eğlence</div></div>
       <div class="abs" style="top:900px"><span class="pill" id="s2pill">CUMA</span></div>
       <div class="abs" id="s2name" style="top:1030px"></div>
       <div class="abs" id="s2sub" style="top:1490px;font-family:Montserrat;font-weight:800;font-size:52px;letter-spacing:16px;color:#fff1d6;text-shadow:0 4px 20px rgba(0,0,0,.6)">SAHNE ALIYOR</div>
@@ -195,6 +208,7 @@ $('p2in').innerHTML=`<div id="live" style="position:absolute;left:0;right:0;top:
 $('p3in').style.background='linear-gradient(180deg,#3a0600,#120100)';
 {let h='';for(let i=0;i<9;i++)h+=`<div class="eq" style="position:absolute;bottom:20px;left:${16+i*26}px;width:18px;border-radius:4px;background:linear-gradient(0deg,#ff4a10,#ffd36b)"></div>`;$('p3in').innerHTML=h;}
 
+[['p1in','pol_sun'],['p2in','pol_blonde'],['p3in','pol_bottle']].forEach(([id,f])=>{$(id).innerHTML='';$(id).style.background=`url(foot/${f}.jpg) center/cover`;});
 // ---------- names ----------
 function splitLetters(txt,cls,size){return [...txt].map(c=>`<span class="${cls} lt" style="display:inline-block;font-size:${size}px;line-height:1">${c===' '?'&nbsp;':c}</span>`).join('')}
 $('s2name').innerHTML=`<div>${splitLetters('EMİR','chrome',230)}</div><div style="margin-top:-6px">${splitLetters('LUCA','gold',230)}</div>`;
@@ -263,25 +277,32 @@ function sparkBurst(el,lt,seed,n=26,col='255,230,160'){
 }
 
 // ---------- timeline ----------
-const T=[0,3.2,7.8,12.8,17.6,22.0,29.0]; // scene boundaries
-const DUR=T[T.length-1];
+const FC={crowd:27,sun:10,dance:38,blonde:18,conf:18,leo:9,bottle:41,curly:25};
+const SEG=[{g:0,len:3},{f:'i1',parts:[['crowd',0,27],['sun',0,10]]},{f:'i2',parts:[['bottle',0,41]]},{g:1,len:4.2},
+ {f:'i3',parts:[['dance',0,38]]},{g:2,len:4.8},{f:'i4',parts:[['conf',0,18],['leo',0,9],['blonde',0,18]]},{g:3,len:4.6},
+ {f:'i5',parts:[['curly',0,25]]},{g:4,len:4.2},{f:'i6',parts:[['crowd',4,10],['conf',4,10],['blonde',2,8],['leo',0,6],['bottle',22,28],['sun',2,8]]},{g:5,len:7}];
+let acc=0;for(const s of SEG){if(s.f){s.frames=[];s.cuts=[];for(const [c,a,b] of s.parts){s.cuts.push(s.frames.length);for(let i=a;i<b;i++)s.frames.push(`foot/${c}/${String(i+1).padStart(3,'0')}.jpg`)}s.len=s.frames.length/30}s.start=acc;acc+=s.len}
+const DUR=acc;
+const T=SEG.map(s=>s.start).concat([DUR]);
+let SS=0;
 function show(id,on){$(id).style.display=on?'block':'none'}
 function tf(el,s){el.style.transform=s}
 function op(el,o){el.style.opacity=o}
 function sheen(el,lt,start,len=1){el.style.setProperty('--sh',(lerp(-30,130,P(lt,start,start+len)))+'%')}
 
-function render(t){
+async function render(t){
+  const seg=SEG.find(s=>t>=s.start&&t<s.start+s.len)||SEG[SEG.length-1];SS=seg.start;
   // background motion
-  const sc=T.findIndex((b,i)=>t>=b&&t<T[i+1]);
+  const sc=seg.f?-1:seg.g;
   const hueShift=[0,8,-6,-12,6,0][Math.max(0,sc)]||0;
   $('bg').style.filter=`hue-rotate(${hueShift}deg) brightness(${1+pulse(t)*.06})`;
   tf($('leak1'),`translate(${-300+Math.sin(t*.5)*350}px,${-200+Math.cos(t*.37)*300}px)`);
   tf($('leak2'),`translate(${400+Math.cos(t*.43)*300}px,${1000+Math.sin(t*.31)*300}px)`);
   tf($('rays'),`rotate(${t*14}deg)`);
-  op($('rays'),[.55,.5,.9,1,.6,.5][Math.max(0,sc)]);
+  op($('rays'),sc<0?0:[.55,.5,.9,1,.6,.5][sc]);
 
   // transitions: whip blur + zoom + flash
-  let k=0;for(let i=1;i<T.length-1;i++){const d=Math.abs(t-T[i]);if(d<.32)k=Math.max(k,1-d/.32)}
+  let k=0;for(let i=1;i<T.length-1;i++){const d=Math.abs(t-T[i]);if(d<.22)k=Math.max(k,1-d/.22)}
   k=k*k;
   const bp=pulse(t)*.012;
   $('stage').style.filter=k>.01?`blur(${k*26}px) brightness(${1+k*.7})`:'none';
@@ -291,6 +312,16 @@ function render(t){
   $('root').style.opacity=Math.min(P(t,0,.4),1-P(t,DUR-.35,DUR));
 
   for(let i=0;i<6;i++)show('s'+i,sc===i);
+  show('foot',!!seg.f);
+  if(seg.f){const lt=t-SS;const fi=Math.min(seg.frames.length-1,Math.floor(lt*30+1e-6));
+    const img=$('fimg');const src=seg.frames[fi];if(img.getAttribute('src')!==src){img.setAttribute('src',src);try{await img.decode()}catch(e){}}
+    tf(img,`scale(${1.04+lt*.06})`);
+    document.querySelectorAll('.ov').forEach(o=>o.style.display=o.id==='ov_'+seg.f?'block':'none');
+    const ov=$('ov_'+seg.f);const a=eBack(P(lt,0.02,.3));op(ov,P(lt,0,.08));tf(ov,`scale(${lerp(1.9,1,a)*(1+pulse(t)*.04)})`);
+    ov.querySelectorAll('.gold,.chrome').forEach(e=>e.style.setProperty('--sh',lerp(-30,130,P(lt,.3,1.1))+'%'));
+    let ck=0;for(const c of seg.cuts){const d=(lt-c/30);if(d>=0&&d<.12)ck=Math.max(ck,1-d/.12)}
+    op($('flash'),Math.max(parseFloat($('flash').style.opacity)||0,ck*.35));
+  }
   let boost=0;
 
   // S0 intro
@@ -304,7 +335,7 @@ function render(t){
     tf($('s0logo'),$('s0logo').style.transform+` translateY(${Math.sin(lt*2)*6}px)`);
   }
   // S1 Çarşamba
-  if(sc===1){const lt=t-T[1];
+  if(sc===1){const lt=t-SS;
     const pill=$('s1pill');tf(pill,`translateX(${(1-eBack(P(lt,0,.45)))*-900}px)`);
     const big=$('s1big');const a=eBack(P(lt,.15,.6));
     tf(big,`scale(${lerp(2.6,1,a)*(1+pulse(t)*.05)})`);op(big,P(lt,.15,.3));sheen(big,lt,.8,.9);
@@ -318,15 +349,12 @@ function render(t){
     window._burst1=lt-2.0;
   }
   // S2 Cuma
-  if(sc===2){const lt=t-T[2];
+  if(sc===2){const lt=t-SS;
     const ps=[['p1',90,320,-12,-900],['p3',690,310,10,900],['p2',390,260,-2,0]];
     ps.forEach(([id,x,y,rot,fromX],i)=>{const el=$(id);const a=eBack(P(lt,.05+i*.18,.55+i*.18));
       el.style.left=x+'px';el.style.top=y+'px';
       tf(el,`translate(${(1-a)*fromX}px,${(1-a)*(i===2?-900:300)+Math.sin(lt*1.5+i)*8}px) rotate(${rot+(1-a)*(i?40:-40)+Math.sin(lt+i)*2}deg) scale(${lerp(1.5,1,a)})`);
       op(el,P(lt,.05+i*.18,.2+i*.18));});
-    tf($('vinyl'),`rotate(${lt*240}deg)`);
-    op($('live'),.75+.25*Math.sign(Math.sin(lt*14)));
-    [...document.querySelectorAll('.eq')].forEach((e,i)=>e.style.height=(30+Math.abs(Math.sin(lt*7+i*1.3)*Math.cos(lt*3.1+i))*200)+'px');
     const pill=$('s2pill');op(pill,P(lt,.7,.9));tf(pill,`scale(${lerp(.3,1,eBack(P(lt,.7,1.05)))})`);
     [...document.querySelectorAll('#s2name .lt')].forEach((el,i)=>{const s=.95+i*.09,a=eOut(P(lt,s,s+.35));
       op(el,P(lt,s,s+.12));el.style.filter=(el.classList.contains('gold')?'':'')+'';
@@ -337,7 +365,7 @@ function render(t){
     if(lt>1.7)boost=.5*(1-P(lt,1.7,2.4));
   }
   // S3 Cumartesi
-  if(sc===3){const lt=t-T[3];
+  if(sc===3){const lt=t-SS;
     const pill=$('s3pill');tf(pill,`translateX(${(1-eBack(P(lt,0,.45)))*900}px)`);
     const h=$('halo');const ha=eElastic(P(lt,.2,1.1));op(h,P(lt,.2,.4)*(.85+.15*Math.sin(lt*6)));
     tf(h,`translateY(${-60+Math.sin(lt*2.2)*8}px) scale(${ha}) rotate(${Math.sin(lt*1.4)*4}deg)`);
@@ -353,7 +381,7 @@ function render(t){
     boost=sh*.8; if(lt>2.6&&(Math.floor(lt*8)%4===0))op($('flash'),Math.max(parseFloat($('flash').style.opacity)||0,.22));
   }
   // S4 Pazar
-  if(sc===4){const lt=t-T[4];
+  if(sc===4){const lt=t-SS;
     const pill=$('s4pill');tf(pill,`translateX(${(1-eBack(P(lt,0,.45)))*-900}px)`);
     const a=$('s4a');const kids=a.children;
     tf(kids[0],`translateX(${(1-eOut(P(lt,.15,.55)))*-1100}px) skewX(${(1-eOut(P(lt,.15,.55)))*-20}deg)`);
@@ -369,7 +397,7 @@ function render(t){
     boost=sh*.7;window._burst4=lt-1.72;
   }
   // S5 Final
-  if(sc===5){const lt=t-T[5];
+  if(sc===5){const lt=t-SS;
     const lg=$('s5logo');const a=eBack(P(lt,.05,.6));tf(lg,`scale(${lerp(.3,1,a)}) translateY(${Math.sin(lt*2)*5}px)`);op(lg,P(lt,.05,.2));
     logoChase('L5',lt);
     const ti=$('s5title');op(ti,P(lt,.4,.7));ti.style.letterSpacing=lerp(50,20,eOut(P(lt,.4,1.2)))+'px';
