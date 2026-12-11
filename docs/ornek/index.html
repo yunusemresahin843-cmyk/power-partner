@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#0c1322">
+<title>Kartvizit</title>
+<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/kart.css">
+</head>
+<body>
+<main class="page" id="app"></main>
+<script>
+/* ============ MÜŞTERİ BİLGİLERİ — sadece burayı düzenleyin ============
+   tur: konum | whatsapp | instagram | web | telefon | mail | menu | youtube | tiktok | link
+   Kısa yazım olur: telefon "0532 000 00 00", whatsapp "0532 000 00 00",
+   instagram "@hesap", konum "Firma Adı, İlçe, Şehir", web "firma.com"
+   alt: butonun altındaki küçük yazı (boş bırakılırsa türe göre otomatik)
+   kapak / logo: bu klasöre koyulan görselin adı, ör. "kapak.jpg"            */
+window.KART = {
+  ad: "Örnek Firma",
+  etiket: "Sektör / Slogan",
+  kapak: "",
+  logo: "",
+  hizli: [
+    { tur: "konum",     baslik: "Konum",     url: "Örnek Firma, Kadıköy, İstanbul" },
+    { tur: "whatsapp",  baslik: "WhatsApp",  url: "0532 000 00 00" },
+    { tur: "instagram", baslik: "Instagram", url: "@ornekfirma" },
+    { tur: "web",       baslik: "Web Sitesi", url: "ornekfirma.com" },
+    { tur: "telefon",   baslik: "Ara",       url: "0532 000 00 00" }
+  ],
+  aciklama: "Firmanın kısa tanıtım yazısı buraya gelecek. Ne yaptığı, hangi hizmetleri sunduğu birkaç cümleyle anlatılır.",
+  butonlar: [
+    { tur: "web",       baslik: "Resmi Web Sitesi (ornekfirma.com)", url: "ornekfirma.com" },
+    { tur: "instagram", baslik: "Örnek Firma Resmi Instagram",       url: "@ornekfirma" },
+    { tur: "instagram", baslik: "Bölge Instagram",                   url: "@ornekfirma_bolge" },
+    { tur: "telefon",   baslik: "Satış: 0532 000 00 00",             url: "0532 000 00 00" },
+    { tur: "whatsapp",  baslik: "WhatsApp Destek",                   url: "0532 000 00 00" }
+  ],
+  altbilgi: ""
+};
+</script>
+<script src="../assets/kart.js"></script>
+</body>
+</html>
