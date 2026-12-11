@@ -2,168 +2,169 @@
 <html lang="tr">
 <head>
 <meta charset="utf-8">
-<link rel="stylesheet" href="../fonts/node_modules/@fontsource/anton/index.css">
+<link rel="stylesheet" href="../fonts/node_modules/@fontsource/playfair-display/400-italic.css">
+<link rel="stylesheet" href="../fonts/node_modules/@fontsource/playfair-display/700-italic.css">
 <link rel="stylesheet" href="../fonts/node_modules/@fontsource/playfair-display/900-italic.css">
-<link rel="stylesheet" href="../fonts/node_modules/@fontsource/montserrat/800.css">
+<link rel="stylesheet" href="../fonts/node_modules/@fontsource/montserrat/500.css">
 <link rel="stylesheet" href="../fonts/node_modules/@fontsource/montserrat/600.css">
+<link rel="stylesheet" href="../fonts/node_modules/@fontsource/montserrat/700.css">
 <style>
 *{margin:0;padding:0;box-sizing:border-box}
 html,body{width:1080px;height:1920px;overflow:hidden;background:#120200}
 #root{position:absolute;inset:0;overflow:hidden}
 #bg{position:absolute;inset:-100px;background:#2a0300}
 #glass{position:absolute;inset:0;pointer-events:none}
-#glass .tint{position:absolute;inset:0;background:radial-gradient(110% 70% at 50% 40%,rgba(255,60,20,.10),rgba(70,0,0,.35));mix-blend-mode:normal}
+#glass .tint{position:absolute;inset:0;background:radial-gradient(110% 70% at 50% 40%,rgba(255,60,20,.06),rgba(50,0,0,.45))}
 #glass .brush{position:absolute;inset:0;background:repeating-linear-gradient(97deg,rgba(255,220,200,.025) 0 2px,transparent 2px 7px,rgba(0,0,0,.035) 7px 9px,transparent 9px 15px);mix-blend-mode:overlay}
 #glass .refl{position:absolute;left:-600px;top:-400px;width:2400px;height:2800px;
-  background:linear-gradient(118deg,transparent 30%,rgba(255,235,220,.10) 36%,rgba(255,235,220,.03) 40%,transparent 44%,transparent 56%,rgba(255,235,220,.07) 59%,transparent 62%)}
-#glass .edge{position:absolute;inset:0;box-shadow:inset 0 0 0 3px rgba(255,180,160,.12),inset 0 0 120px rgba(255,90,60,.12)}
+  background:linear-gradient(118deg,transparent 30%,rgba(255,235,220,.08) 36%,rgba(255,235,220,.02) 40%,transparent 44%,transparent 56%,rgba(255,235,220,.05) 59%,transparent 62%)}
+#glass .edge{position:absolute;inset:0;box-shadow:inset 0 0 0 3px rgba(255,180,160,.10),inset 0 0 120px rgba(255,90,60,.10)}
 .leak{position:absolute;border-radius:50%;mix-blend-mode:screen;pointer-events:none}
-#rays{position:absolute;left:50%;top:40%;width:2600px;height:2600px;margin:-1300px 0 0 -1300px;
-  background:repeating-conic-gradient(from 0deg,rgba(255,220,150,.16) 0deg 6deg,rgba(255,220,150,0) 6deg 18deg);
-  -webkit-mask:radial-gradient(circle,#000 0%,rgba(0,0,0,.6) 30%,transparent 62%);mix-blend-mode:screen}
 #fx{position:absolute;inset:0}
-#vig{position:absolute;inset:0;background:radial-gradient(130% 95% at 50% 45%,transparent 50%,rgba(0,0,0,.75) 100%)}
-#flash{position:absolute;inset:0;background:radial-gradient(circle at 50% 45%,#fff3d6,#ffb36b 60%,#ff6a1a);mix-blend-mode:screen;opacity:0}
-#stage{position:absolute;inset:0;transform-origin:50% 45%}
+#vig{position:absolute;inset:0;background:radial-gradient(130% 95% at 50% 45%,transparent 48%,rgba(0,0,0,.72) 100%)}
+#sweep{position:absolute;inset:0;overflow:hidden;pointer-events:none;mix-blend-mode:screen}
+#sweep .band{position:absolute;top:-300px;left:0;width:520px;height:2520px;transform-origin:50% 50%;
+  background:linear-gradient(90deg,transparent,rgba(255,214,160,.10) 30%,rgba(255,236,205,.42) 50%,rgba(255,214,160,.10) 70%,transparent)}
+#stage{position:absolute;inset:0;transform-origin:50% 48%}
 .scene{position:absolute;inset:0;display:none}
-.ov{position:absolute;left:0;right:0;text-align:center;display:none;transform-origin:50% 40%}
+.ov{position:absolute;left:0;right:0;text-align:center;display:none}
 .abs{position:absolute;left:0;right:0;text-align:center}
-.anton{font-family:'Anton',sans-serif;line-height:.9;letter-spacing:2px}
-.chrome{font-family:'Anton',sans-serif;color:transparent;
-  background-image:linear-gradient(105deg,transparent calc(var(--sh,-50%) - 8%),rgba(255,255,255,.95) var(--sh,-50%),transparent calc(var(--sh,-50%) + 8%)),
-    linear-gradient(180deg,#ffffff 0%,#e9e9ee 26%,#9b9ba6 47%,#4c4c55 50%,#f4f4f8 56%,#c3c3cc 74%,#7b7b86 100%);
-  -webkit-background-clip:text;background-clip:text;-webkit-text-stroke:2px rgba(255,255,255,.55);
-  filter:drop-shadow(0 5px 0 #4a1c05) drop-shadow(0 10px 0 #2a0c00) drop-shadow(0 22px 30px rgba(0,0,0,.55))}
-.gold{font-family:'Anton',sans-serif;color:transparent;
-  background-image:linear-gradient(105deg,transparent calc(var(--sh,-50%) - 8%),rgba(255,255,255,.95) var(--sh,-50%),transparent calc(var(--sh,-50%) + 8%)),
-    linear-gradient(180deg,#fffbe0 0%,#ffe27a 22%,#ffb820 44%,#b06200 52%,#ffd25c 62%,#ffeaa0 78%,#a85400 100%);
-  -webkit-background-clip:text;background-clip:text;-webkit-text-stroke:3px rgba(255,248,210,.7);
-  filter:drop-shadow(0 6px 0 #7a2d00) drop-shadow(0 12px 0 #3d1400) drop-shadow(0 26px 34px rgba(0,0,0,.55))}
-.serif{font-family:'Playfair Display',serif;font-style:italic;font-weight:900}
-.white{color:#fff7ea;text-shadow:0 6px 0 rgba(60,10,0,.55),0 16px 30px rgba(0,0,0,.5)}
-.pill{display:inline-block;font-family:'Montserrat',sans-serif;font-weight:800;font-size:46px;letter-spacing:14px;padding:16px 26px 16px 40px;
-  color:#3a0a00;background:linear-gradient(180deg,#fff4d8,#ffd08a);border-radius:999px;box-shadow:0 10px 30px rgba(0,0,0,.4),0 0 0 4px rgba(255,255,255,.25)}
-.redbox{display:inline-block;background:linear-gradient(180deg,#e0200d,#8f0a00);padding:14px 40px 18px;border-radius:18px;
-  box-shadow:0 0 0 5px #ffe1a6,0 0 40px rgba(255,80,20,.8),0 20px 40px rgba(0,0,0,.5)}
-.polaroid{position:absolute;width:300px;height:360px;background:#fbf7ef;padding:18px 18px 70px;box-shadow:0 30px 50px rgba(0,0,0,.55);border-radius:4px}
+.sh{filter:drop-shadow(0 6px 22px rgba(20,0,0,.55))}
+.pf{font-family:'Playfair Display',serif;font-style:italic;font-weight:900;line-height:1.02}
+.pfl{font-family:'Playfair Display',serif;font-style:italic;font-weight:400;line-height:1.05}
+.gold{color:transparent;display:inline-block;padding:0 .12em;
+  background-image:linear-gradient(105deg,transparent calc(var(--sh,-50%) - 7%),rgba(255,250,235,.75) var(--sh,-50%),transparent calc(var(--sh,-50%) + 7%)),
+    linear-gradient(180deg,#fff7e2 0%,#f8e0a6 30%,#e4b867 62%,#b9843a 100%);
+  -webkit-background-clip:text;background-clip:text}
+.cream{color:#fbf0dc}
+.caps{font-family:'Montserrat',sans-serif;font-weight:500;text-transform:uppercase;color:#f1d79e}
+.eb{display:flex;align-items:center;justify-content:center;gap:26px}
+.eb .l{display:block;height:2px;width:110px;background:linear-gradient(90deg,transparent,#e6c27a)}
+.eb .l.r{background:linear-gradient(270deg,transparent,#e6c27a)}
+.eb .t{font-family:'Montserrat',sans-serif;font-weight:500;font-size:36px;letter-spacing:16px;padding-left:16px;color:#f1d79e;text-shadow:0 2px 14px rgba(0,0,0,.6)}
+.frame{display:inline-block;border:2px solid rgba(233,196,125,.85);padding:20px 34px 20px 52px;font-family:'Montserrat';font-weight:600;font-size:46px;letter-spacing:18px;color:#fbf0dc;
+  background:rgba(40,0,0,.35);box-shadow:inset 0 0 0 6px rgba(40,0,0,.2),inset 0 0 0 8px rgba(233,196,125,.35)}
+.polaroid{position:absolute;width:290px;height:350px;background:#f8f2e6;padding:16px 16px 66px;box-shadow:0 24px 50px rgba(0,0,0,.5)}
 .polaroid .in{width:100%;height:100%;overflow:hidden;position:relative;background:#200400}
-.polaroid .cap{position:absolute;left:0;right:0;bottom:12px;text-align:center;font-family:'Playfair Display',serif;font-style:italic;font-weight:900;font-size:36px;color:#5a1800}
-.row{position:absolute;left:80px;right:80px;height:118px;display:flex;align-items:center;border-radius:22px;
-  background:linear-gradient(90deg,rgba(40,5,0,.72),rgba(40,5,0,.35));box-shadow:inset 0 0 0 2px rgba(255,210,150,.25)}
-.row .d{width:300px;font-family:'Anton';font-size:56px;letter-spacing:3px;padding-left:30px;color:#ffd68a}
-.row .x{flex:1;font-family:'Montserrat';font-weight:800;font-size:33px;color:#fff6e6;line-height:1.15;padding-right:24px}
-.row .x small{display:block;font-weight:600;font-size:25px;color:#ffcf98;letter-spacing:1px}
-.row.off{background:rgba(20,2,0,.45)}
-.row.off .d{color:rgba(255,214,138,.45)}
-.row.off .x{color:rgba(255,255,255,.4);letter-spacing:8px}
+.polaroid .cap{position:absolute;left:0;right:0;bottom:12px;text-align:center;font-family:'Playfair Display',serif;font-style:italic;font-weight:400;font-size:34px;color:#5a1800}
+.row{position:absolute;left:70px;right:70px;height:116px;display:flex;align-items:center;
+  background:linear-gradient(90deg,rgba(25,0,0,0),rgba(25,0,0,.45) 15%,rgba(25,0,0,.45) 85%,rgba(25,0,0,0));border-bottom:1.5px solid rgba(230,194,122,.35)}
+.row .d{width:370px;padding-left:36px;font-family:"Playfair Display";font-style:italic;font-weight:900;font-size:52px}
+.row .x{flex:1;font-family:'Montserrat';font-weight:600;font-size:30px;letter-spacing:2px;color:#fbf0dc;line-height:1.25}
+.row .x small{display:block;font-weight:500;font-size:22px;letter-spacing:4px;color:#e9c983}
+.row.off .d{opacity:.42}
+.row.off .x{font-family:'Playfair Display';font-style:italic;font-weight:400;font-size:36px;letter-spacing:1px;color:rgba(251,240,220,.42)}
+#seal{position:absolute;width:210px;height:210px;border-radius:50%;
+  background:radial-gradient(circle at 35% 30%,#fff3cf,#f0cd85 35%,#c48d3e 75%,#8a5a1e);
+  box-shadow:0 14px 30px rgba(0,0,0,.5),inset 0 0 0 6px rgba(255,240,200,.35),inset 0 0 0 10px rgba(120,70,10,.45);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;color:#4a1a02}
 </style>
 </head>
 <body>
 <div id="root">
   <div id="bg"><img id="bgimg" style="position:absolute;left:100px;top:100px;width:1080px;height:1920px"></div>
-  <div id="rays"></div>
-  <div class="leak" id="leak1" style="width:1400px;height:1400px;background:radial-gradient(circle,rgba(255,190,90,.55),transparent 65%)"></div>
-  <div class="leak" id="leak2" style="width:1200px;height:1200px;background:radial-gradient(circle,rgba(255,60,20,.5),transparent 65%)"></div>
+  <div class="leak" id="leak1" style="width:1400px;height:1400px;background:radial-gradient(circle,rgba(255,190,110,.35),transparent 65%)"></div>
+  <div class="leak" id="leak2" style="width:1200px;height:1200px;background:radial-gradient(circle,rgba(255,70,30,.3),transparent 65%)"></div>
   <div id="glass"><div class="tint"></div><div class="brush"></div><div class="refl" id="refl"></div><div class="edge"></div></div>
   <div id="stage">
     <div class="scene" id="foot">
       <img id="fimg" style="position:absolute;left:0;top:0;width:1080px;height:1920px;object-fit:cover;transform-origin:50% 45%">
-      <div style="position:absolute;inset:0;background:radial-gradient(120% 70% at 50% 50%,rgba(0,0,0,.05),rgba(0,0,0,.55)),linear-gradient(180deg,rgba(40,5,0,.25),transparent 30%,transparent 65%,rgba(40,5,0,.55))"></div>
-      <div id="fov">
-        <div class="ov" id="ov_i1" style="top:720px"><div style="font-family:Montserrat;font-weight:800;font-size:60px;letter-spacing:24px;color:#fff1d6;text-shadow:0 4px 20px rgba(0,0,0,.8)">BU HAFTA</div><div class="gold" style="font-size:210px;line-height:1.05">NELER VAR?</div></div>
-        <div class="ov" id="ov_i2" style="top:640px"><span class="pill">ÇARŞAMBA</span><div class="gold" style="font-size:420px;line-height:1">1+1</div></div>
-        <div class="ov" id="ov_i3" style="top:680px"><span class="pill">CUMA</span><div class="chrome" style="font-size:200px;line-height:1.05;margin-top:20px">EMİR LUCA</div></div>
-        <div class="ov" id="ov_i4" style="top:720px"><div class="serif" style="font-size:190px;color:#ffe5a3;text-shadow:0 8px 0 #7a2d00,0 0 60px rgba(255,200,90,.8)">Kutsal</div><div class="chrome" style="font-size:200px;line-height:1">CUMARTESİ</div></div>
-        <div class="ov" id="ov_i5" style="top:640px"><span class="pill">PAZAR</span><div class="chrome" style="font-size:230px;line-height:1;margin-top:20px">ÖĞRENCİ</div><div class="gold" style="font-size:230px;line-height:1">GECESİ</div></div>
-        <div class="ov" id="ov_i6" style="top:760px"><div class="anton white" style="font-size:190px;line-height:1">SENİ</div><div class="gold" style="font-size:190px;line-height:1.05">BEKLİYORUZ</div></div>
-      </div>
+      <div style="position:absolute;inset:0;background:radial-gradient(120% 70% at 50% 50%,rgba(0,0,0,.15),rgba(0,0,0,.6)),linear-gradient(180deg,rgba(40,5,0,.3),transparent 30%,transparent 65%,rgba(40,5,0,.55))"></div>
+      <div class="ov sh" id="ov_i1" style="top:700px"><div class="eb r"><span class="l"></span><span class="t">BU HAFTA</span><span class="l r"></span></div><div class="r" style="margin-top:30px"><span class="pf gold" style="font-size:190px">Neler var?</span></div></div>
+      <div class="ov sh" id="ov_i2" style="top:600px"><div class="eb r"><span class="l"></span><span class="t">ÇARŞAMBA</span><span class="l r"></span></div><div class="r"><span class="pf gold" style="font-size:400px;line-height:1.1">1+1</span></div></div>
+      <div class="ov sh" id="ov_i3" style="top:700px"><div class="eb r"><span class="l"></span><span class="t">CUMA</span><span class="l r"></span></div><div class="r" style="margin-top:30px"><span class="pf gold" style="font-size:200px">Emir Luca</span></div></div>
+      <div class="ov sh" id="ov_i4" style="top:690px"><div class="r"><span class="pf gold" style="font-size:220px">Kutsal</span></div><div class="r caps" style="font-size:58px;letter-spacing:26px;padding-left:26px;margin-top:10px;color:#fbf0dc">CUMARTESİ</div></div>
+      <div class="ov sh" id="ov_i5" style="top:600px"><div class="eb r"><span class="l"></span><span class="t">PAZAR</span><span class="l r"></span></div><div class="r" style="margin-top:20px"><span class="pf cream" style="font-size:210px">Öğrenci</span></div><div class="r"><span class="pf gold" style="font-size:210px">Gecesi</span></div></div>
+      <div class="ov sh" id="ov_i6" style="top:720px"><div class="r"><span class="pf cream" style="font-size:190px">Seni</span></div><div class="r"><span class="pf gold" style="font-size:190px">bekliyoruz</span></div></div>
     </div>
 
     <!-- S0 INTRO -->
     <div class="scene" id="s0">
-      <div class="abs" id="s0top" style="top:470px;font-family:Montserrat;font-weight:800;font-size:44px;letter-spacing:22px;color:#ffe9c4">BU HAFTA</div>
-      <div class="abs" id="s0logo" style="top:580px"></div>
-      <div class="abs" id="s0bot" style="top:1010px">
-        <div class="anton white" style="font-size:118px;letter-spacing:6px">HAFTALIK</div>
-        <div class="gold" style="font-size:190px;line-height:1">PROGRAM</div>
+      <div class="abs sh" style="top:470px"><div class="eb r" id="s0eb"><span class="l"></span><span class="t">BU HAFTA</span><span class="l r"></span></div></div>
+      <div class="abs" id="s0logo" style="top:570px"></div>
+      <div class="abs sh" style="top:990px">
+        <div class="r"><span class="pf gold" style="font-size:180px">Haftalık</span></div>
+        <div class="r caps" style="font-size:52px;letter-spacing:30px;padding-left:30px;margin-top:6px;color:#fbf0dc">PROGRAM</div>
       </div>
     </div>
 
     <!-- S1 ÇARŞAMBA -->
     <div class="scene" id="s1">
-      <div class="abs" style="top:300px"><span class="pill" id="s1pill">ÇARŞAMBA</span></div>
-      <div class="abs gold" id="s1big" style="top:420px;font-size:440px;line-height:1">1+1</div>
-      <div class="abs anton white" id="s1a" style="top:905px;font-size:140px;letter-spacing:6px">HER ŞEYDE</div>
-      <div class="abs" id="s1b" style="top:1075px"><span class="redbox anton white" style="font-size:104px;letter-spacing:4px">ŞİŞELER DAHİL</span></div>
+      <div class="abs sh" style="top:320px"><div class="eb r"><span class="l"></span><span class="t">ÇARŞAMBA</span><span class="l r"></span></div></div>
+      <div class="abs sh" style="top:370px"><div class="r"><span class="pf gold" style="font-size:400px;line-height:1.1">1+1</span></div></div>
+      <div class="abs sh" style="top:830px"><div class="r"><span class="pfl cream" style="font-size:120px">her şeyde</span></div></div>
+      <div class="abs sh" style="top:1010px"><div class="r"><span class="frame">ŞİŞELER DAHİL</span></div></div>
       <div id="bottleL" style="position:absolute;left:240px;top:1245px;width:170px;height:595px;transform-origin:50% 100%;filter:drop-shadow(0 20px 26px rgba(0,0,0,.6))"></div>
       <div id="bottleR" style="position:absolute;left:670px;top:1245px;width:170px;height:595px;transform-origin:50% 100%;filter:drop-shadow(0 20px 26px rgba(0,0,0,.6))"></div>
-      <div id="clink" style="position:absolute;left:540px;top:1330px;width:0;height:0"></div>
     </div>
 
     <!-- S2 CUMA -->
     <div class="scene" id="s2">
-      <div class="polaroid" id="p1"><div class="in" id="p1in"></div><div class="cap">liverpool</div></div>
-      <div class="polaroid" id="p3"><div class="in" id="p3in"></div><div class="cap">şişeler</div></div>
-      <div class="polaroid" id="p2"><div class="in" id="p2in"></div><div class="cap">eğlence</div></div>
-      <div class="abs" style="top:900px"><span class="pill" id="s2pill">CUMA</span></div>
-      <div class="abs" id="s2name" style="top:1030px"></div>
-      <div class="abs" id="s2sub" style="top:1490px;font-family:Montserrat;font-weight:800;font-size:52px;letter-spacing:16px;color:#fff1d6;text-shadow:0 4px 20px rgba(0,0,0,.6)">SAHNE ALIYOR</div>
+      <div class="polaroid" id="p1" style="left:95px;top:330px"><div class="in" id="p1in"></div><div class="cap">liverpool</div></div>
+      <div class="polaroid" id="p3" style="left:695px;top:320px"><div class="in" id="p3in"></div><div class="cap">şişeler</div></div>
+      <div class="polaroid" id="p2" style="left:395px;top:275px"><div class="in" id="p2in"></div><div class="cap">eğlence</div></div>
+      <div class="abs sh" style="top:930px"><div class="eb r"><span class="l"></span><span class="t">CUMA</span><span class="l r"></span></div></div>
+      <div class="abs sh" style="top:1000px">
+        <div class="r"><span class="pf gold" style="font-size:215px">Emir</span></div>
+        <div class="r" style="margin-top:-20px"><span class="pf gold" style="font-size:215px">Luca</span></div>
+      </div>
+      <div class="abs sh" style="top:1475px"><div class="r caps" style="font-size:42px;letter-spacing:22px;padding-left:22px;color:#fbf0dc">SAHNE ALIYOR</div></div>
     </div>
 
     <!-- S3 CUMARTESİ -->
     <div class="scene" id="s3">
-      <div class="abs" style="top:300px"><span class="pill" id="s3pill">CUMARTESİ</span></div>
-      <div id="halo" style="position:absolute;left:290px;top:440px;width:500px;height:90px;border-radius:50%;border:14px solid #ffe7a0;box-shadow:0 0 40px #ffd36b,0 0 90px #ffb020,inset 0 0 30px #ffd36b"></div>
-      <div class="abs serif" id="s3a" style="top:470px;font-size:210px;color:#ffe5a3;text-shadow:0 8px 0 #7a2d00,0 0 60px rgba(255,200,90,.7)">Kutsal</div>
-      <div class="abs chrome" id="s3b" style="top:720px;font-size:205px;line-height:1">CUMARTESİ</div>
-      <div class="abs" id="s3c" style="top:960px;font-family:Montserrat;font-weight:800;font-size:54px;letter-spacing:14px;color:#fff1d6">EĞLENCE GECESİ</div>
-      <div class="abs" id="s3d" style="top:1080px">
-        <div class="anton white" style="font-size:150px;letter-spacing:4px">EĞLENCE</div>
-        <div class="anton" style="font-size:150px;letter-spacing:4px;color:#ffd24a;text-shadow:0 6px 0 #6a1a00,0 0 50px rgba(255,120,0,.9)">DİBİNE</div>
-        <div class="anton white" style="font-size:150px;letter-spacing:4px">KADAR!</div>
+      <div class="abs sh" style="top:320px"><div class="eb r"><span class="l"></span><span class="t">CUMARTESİ</span><span class="l r"></span></div></div>
+      <div id="halo" style="position:absolute;left:350px;top:415px;width:380px;height:62px;border-radius:50%;border:4px solid #fbe3a8;box-shadow:0 0 24px rgba(255,214,120,.9),0 0 60px rgba(255,180,60,.6),inset 0 0 16px rgba(255,214,120,.8)"></div>
+      <div class="abs sh" style="top:450px"><div class="r"><span class="pf gold" style="font-size:220px">Kutsal</span></div></div>
+      <div class="abs sh" style="top:700px"><div class="r"><span class="pfl cream" style="font-size:150px">Cumartesi</span></div></div>
+      <div class="abs sh" style="top:925px"><div class="r caps" style="font-size:36px;letter-spacing:18px;padding-left:18px">EĞLENCE GECESİ</div></div>
+      <div class="abs sh" style="top:1060px">
+        <div class="r"><span class="pf cream" style="font-size:150px">Eğlence</span></div>
+        <div class="r"><span class="pf gold" style="font-size:150px">dibine kadar</span></div>
       </div>
     </div>
 
     <!-- S4 PAZAR -->
     <div class="scene" id="s4">
-      <div class="abs" style="top:300px"><span class="pill" id="s4pill">PAZAR</span></div>
-      <div class="abs" id="s4a" style="top:430px">
-        <div class="chrome" style="font-size:250px;line-height:1">ÖĞRENCİ</div>
-        <div class="gold" style="font-size:250px;line-height:1">GECESİ</div>
+      <div class="abs sh" style="top:320px"><div class="eb r"><span class="l"></span><span class="t">PAZAR</span><span class="l r"></span></div></div>
+      <div class="abs sh" style="top:390px">
+        <div class="r"><span class="pf cream" style="font-size:220px">Öğrenci</span></div>
+        <div class="r"><span class="pf gold" style="font-size:220px">Gecesi</span></div>
       </div>
-      <div id="ticket" style="position:absolute;left:115px;top:990px;width:850px;height:360px"></div>
-      <div id="stamp" style="position:absolute;left:600px;top:1385px;width:0;height:0"></div>
+      <div id="ticket" style="position:absolute;left:115px;top:1000px;width:850px;height:340px"></div>
+      <div id="seal" style="left:745px;top:1230px">
+        <div style="font-family:Montserrat;font-weight:600;font-size:17px;letter-spacing:6px;padding-left:6px">GİRİŞ</div>
+        <div style="font-family:'Playfair Display';font-style:italic;font-weight:900;font-size:40px;line-height:1.1">Ücretsiz</div>
+        <div style="font-size:16px;letter-spacing:6px;margin-top:2px">★ ★ ★</div>
+      </div>
     </div>
 
     <!-- S5 FINAL -->
     <div class="scene" id="s5">
       <div class="abs" id="s5logo" style="top:150px"></div>
-      <div class="abs" id="s5title" style="top:470px;font-family:Montserrat;font-weight:800;font-size:40px;letter-spacing:20px;color:#ffe9c4">HAFTALIK PROGRAM</div>
+      <div class="abs sh" style="top:470px"><div class="eb r" id="s5eb"><span class="l"></span><span class="t">HAFTALIK PROGRAM</span><span class="l r"></span></div></div>
       <div id="rows"></div>
     </div>
-
   </div>
+  <div id="sweep"><div class="band" id="band"></div></div>
   <canvas id="fx" width="1080" height="1920"></canvas>
   <div id="vig"></div>
-  <div id="mini" style="position:absolute;left:0;right:0;top:100px;text-align:center;transform-origin:50% 50%"></div>
-  <div id="flash"></div>
+  <div id="mini" style="position:absolute;left:0;right:0;top:100px;text-align:center"></div>
 </div>
 
 <script>
-// ---------- helpers ----------
 const $=id=>document.getElementById(id);
 const clamp=(x,a=0,b=1)=>Math.max(a,Math.min(b,x));
 const P=(t,a,b)=>clamp((t-a)/(b-a));
 const eOut=x=>1-Math.pow(1-x,3);
-const eExpo=x=>x>=1?1:1-Math.pow(2,-10*x);
-const eBack=x=>{const c1=2.2,c3=c1+1;return 1+c3*Math.pow(x-1,3)+c1*Math.pow(x-1,2)};
-const eElastic=x=>x<=0?0:x>=1?1:Math.pow(2,-10*x)*Math.sin((x*10-.75)*(2*Math.PI)/3)+1;
+const eQuint=x=>1-Math.pow(1-x,5);
+const eIO=x=>x<.5?4*x*x*x:1-Math.pow(-2*x+2,3)/2;
 const lerp=(a,b,k)=>a+(b-a)*k;
 function rng(seed){return()=>{seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
-const BEAT=0.5; // 120 bpm
-const pulse=t=>Math.pow(1-((t%BEAT)/BEAT),4);
+function tf(el,s){el.style.transform=s}
+function op(el,o){el.style.opacity=o}
+function show(id,on){$(id).style.display=on?'block':'none'}
 
-// ---------- Liverpool Concert marquee logo ----------
 function logoSVG(id,w){
   const W=760,H=330,r=56,inset=24;
   return `<svg width="${w}" viewBox="0 0 ${W} ${H}" style="overflow:visible">
@@ -182,15 +183,10 @@ function logoSVG(id,w){
   </g></svg>`;
 }
 function logoChase(id,t){
-  const k=(Math.floor(t*8)%2);
-  const a=$('bA'+id),b=$('bB'+id); if(!a)return;
-  a.setAttribute('opacity',k?1:.35); b.setAttribute('opacity',k?.35:1);
+  const a=$('bA'+id),b=$('bB'+id); if(!a)return;const k=.5+.5*Math.sin(t*3.2);
+  a.setAttribute('opacity',.45+.55*k); b.setAttribute('opacity',.45+.55*(1-k));
 }
-$('s0logo').innerHTML=logoSVG('L0',880);
-$('s5logo').innerHTML=logoSVG('L5',620);
-$('mini').innerHTML=logoSVG('LM',280);
 
-// ---------- bottles ----------
 function bottle(id){
   const O='M43 0H77V10H75V120C75 165 116 180 116 235V404Q116 416 104 416H16Q4 416 4 404V235C4 180 45 165 45 120V10H43Z';
   return `<svg width="170" height="595" viewBox="0 0 120 420" style="overflow:visible">
@@ -221,7 +217,7 @@ function bottle(id){
     <path d="M0 348Q60 360 120 348" stroke="#b8862a" stroke-width="1.6" fill="none"/>
     <text x="60" y="293" text-anchor="middle" font-family="Playfair Display" font-style="italic" font-weight="900" font-size="19" fill="#5a1a06">Liverpool</text>
     <text x="60" y="307" text-anchor="middle" font-family="Montserrat" font-weight="800" font-size="6.5" letter-spacing="3" fill="#7a3a10">CONCERT · CUVÉE</text>
-    <text x="60" y="342" text-anchor="middle" font-family="Anton" font-size="30" fill="#a8680a" stroke="#5a2a00" stroke-width=".6">1+1</text>
+    <text x="60" y="342" text-anchor="middle" font-family="Playfair Display" font-style="italic" font-weight="900" font-size="30" fill="#a8680a">1+1</text>
     <!-- foil -->
     <path d="M43 0H77V10H75V120C75 136 80 146 86 153L80 160L73 151L66 162L60 152L54 162L47 151L40 160L34 153C40 146 45 136 45 120V10H43Z" fill="url(#fo${id})"/>
     <g stroke="#3a2000" stroke-opacity=".35" stroke-width=".7" fill="none">
@@ -243,53 +239,7 @@ function bottle(id){
   <path d="${O}" fill="none" stroke="url(#rim${id})" stroke-width="1.4" stroke-opacity=".6"/>
   </svg><div class="tip" style="position:absolute;left:85px;top:2px;width:1px;height:1px"></div>`;
 }
-$('bottleL').innerHTML=bottle('L');$('bottleR').innerHTML=bottle('R');
 
-// ---------- polaroids ----------
-$('p1in').innerHTML=`<div id="vinyl" style="position:absolute;left:12px;top:14px;width:240px;height:240px;border-radius:50%;
-  background:radial-gradient(circle,#ff7a1a 0 18%,#2a0500 18.5% 20%,transparent 20.5%),repeating-radial-gradient(circle,#111 0 3px,#222 3px 5px);
-  box-shadow:0 0 0 3px #000"><div style="position:absolute;left:50%;top:50%;width:14px;height:14px;margin:-7px;border-radius:50%;background:#fbf7ef"></div>
-  <div style="position:absolute;inset:0;border-radius:50%;background:conic-gradient(from 30deg,transparent 0 40deg,rgba(255,255,255,.25) 50deg,transparent 60deg 220deg,rgba(255,255,255,.18) 230deg,transparent 240deg)"></div></div>`;
-$('p1in').style.background='radial-gradient(circle at 50% 40%,#ff9a3a,#7a1500)';
-$('p2in').style.background='linear-gradient(180deg,#1a0200,#4a0800)';
-$('p2in').innerHTML=`<div id="live" style="position:absolute;left:0;right:0;top:78px;text-align:center;font-family:Anton;font-size:110px;color:#ffe2d0;
-  text-shadow:0 0 6px #fff,0 0 18px #ff3a1a,0 0 40px #ff2a00,0 0 70px #ff2a00">LIVE</div>
-  <div style="position:absolute;left:0;right:0;top:205px;text-align:center;font-family:Montserrat;font-weight:800;font-size:22px;letter-spacing:8px;color:#ffb38a">● ON STAGE</div>`;
-$('p3in').style.background='linear-gradient(180deg,#3a0600,#120100)';
-{let h='';for(let i=0;i<9;i++)h+=`<div class="eq" style="position:absolute;bottom:20px;left:${16+i*26}px;width:18px;border-radius:4px;background:linear-gradient(0deg,#ff4a10,#ffd36b)"></div>`;$('p3in').innerHTML=h;}
-
-[['p1in','pol_sun'],['p2in','pol_blonde'],['p3in','pol_bottle']].forEach(([id,f])=>{$(id).innerHTML='';$(id).style.background=`url(foot/${f}.jpg) center/cover`;});
-// ---------- names ----------
-function splitLetters(txt,cls,size){return [...txt].map(c=>`<span class="${cls} lt" style="display:inline-block;font-size:${size}px;line-height:1">${c===' '?'&nbsp;':c}</span>`).join('')}
-$('s2name').innerHTML=`<div>${splitLetters('EMİR','chrome',230)}</div><div style="margin-top:-6px">${splitLetters('LUCA','gold',230)}</div>`;
-
-// ---------- ticket + stamp ----------
-$('ticket').innerHTML=`<svg width="850" height="360" viewBox="0 0 850 360" style="overflow:visible;filter:drop-shadow(0 30px 40px rgba(0,0,0,.55))">
-  <defs><linearGradient id="tk" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff6e2"/><stop offset="1" stop-color="#ffd49a"/></linearGradient></defs>
-  <path d="M30 0H820a30 30 0 0 0 30 30V145a35 35 0 0 0 0 70V330a30 30 0 0 0-30 30H30A30 30 0 0 0 0 330V215a35 35 0 0 0 0-70V30A30 30 0 0 0 30 0z" fill="url(#tk)"/>
-  <line x1="610" y1="25" x2="610" y2="335" stroke="#b8541a" stroke-width="4" stroke-dasharray="14 12"/>
-  <text x="305" y="118" text-anchor="middle" font-family="Montserrat" font-weight="800" font-size="34" letter-spacing="10" fill="#7a2400">ÖĞRENCİLERE</text>
-  <text x="305" y="270" text-anchor="middle" font-family="Anton" font-size="150" letter-spacing="6" fill="#3a0a00">GİRİŞ</text>
-  <text x="730" y="160" text-anchor="middle" font-family="Anton" font-size="58" fill="#b8341a">0 ₺</text>
-  <text x="730" y="215" text-anchor="middle" font-family="Montserrat" font-weight="800" font-size="20" letter-spacing="4" fill="#7a2400">PAZAR</text>
-</svg>`;
-$('stamp').innerHTML=`<div id="stampIn" style="position:absolute;left:-280px;top:-80px;width:560px;height:160px;border:12px solid #e8200a;border-radius:26px;
-  display:flex;align-items:center;justify-content:center;font-family:Anton;font-size:118px;letter-spacing:8px;color:#e8200a;background:rgba(255,240,220,.15);
-  box-shadow:0 0 0 6px rgba(232,32,10,.25);text-shadow:0 0 1px #e8200a">ÜCRETSİZ</div>`;
-
-// ---------- final rows ----------
-const ROWS=[
-  ['PAZARTESİ','KAPALI',1],
-  ['SALI','KAPALI',1],
-  ['ÇARŞAMBA','1+1 HER ŞEYDE<small>ŞİŞELER DAHİL</small>',0],
-  ['PERŞEMBE','KAPALI',1],
-  ['CUMA','EMİR LUCA<small>SAHNE ALIYOR</small>',0],
-  ['CUMARTESİ','KUTSAL CUMARTESİ<small>EĞLENCE DİBİNE KADAR</small>',0],
-  ['PAZAR','ÖĞRENCİ GECESİ<small>GİRİŞLER ÜCRETSİZ</small>',0],
-];
-$('rows').innerHTML=ROWS.map((r,i)=>`<div class="row ${r[2]?'off':''}" id="r${i}" style="top:${560+i*136}px"><div class="d">${r[0]}</div><div class="x">${r[1]}</div></div>`).join('');
-
-// ---------- particles ----------
 const cv=$('fx'),cx=cv.getContext('2d');
 const R=rng(7);
 const BOKEH=[...Array(38)].map(()=>({x:R()*1080,y:R()*1920,r:20+R()*70,s:20+R()*60,a:.08+R()*.18,ph:R()*6.28,h:R()}));
@@ -334,160 +284,144 @@ function sparkler(el,lt,seed){
   }
   cx.globalCompositeOperation='source-over';
 }
-function sparkBurst(el,lt,seed,n=26,col='255,230,160'){
-  // draws star sparks into a canvas positioned at el center (uses fx canvas)
-  const r=rng(seed);
-  if(lt<0||lt>.9)return;
-  const rect=el.getBoundingClientRect();const ox=rect.left,oy=rect.top;
-  cx.globalCompositeOperation='lighter';
-  for(let i=0;i<n;i++){
-    const ang=r()*6.283,sp=300+r()*700,d=eOut(clamp(lt/.9))*sp*.9;
-    const x=ox+Math.cos(ang)*d,y=oy+Math.sin(ang)*d+lt*lt*300;
-    const a=1-lt/.9,sz=3+r()*7;
-    cx.fillStyle=`rgba(${col},${a})`;cx.beginPath();cx.arc(x,y,sz*(1-lt*.5),0,7);cx.fill();
-  }
-  cx.globalCompositeOperation='source-over';
-}
 
-// ---------- timeline ----------
-const FC={crowd:27,sun:10,dance:38,blonde:18,conf:18,leo:9,bottle:41,curly:25};
+
+$('s0logo').innerHTML=logoSVG('L0',860);
+$('s5logo').innerHTML=logoSVG('L5',600);
+$('mini').innerHTML=logoSVG('LM',260);
+$('bottleL').innerHTML=bottle('L');$('bottleR').innerHTML=bottle('R');
+[['p1in','pol_sun'],['p2in','pol_blonde'],['p3in','pol_bottle']].forEach(([id,f])=>{$(id).style.background=`url(foot/${f}.jpg) center/cover`;});
+
+$('ticket').innerHTML=`<svg width="850" height="340" viewBox="0 0 850 340" style="overflow:visible;filter:drop-shadow(0 26px 40px rgba(0,0,0,.55))">
+  <defs>
+   <linearGradient id="tkb" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5e0f0b"/><stop offset="1" stop-color="#260303"/></linearGradient>
+   <linearGradient id="tkg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff7e2"/><stop offset=".35" stop-color="#f8e0a6"/><stop offset=".7" stop-color="#e4b867"/><stop offset="1" stop-color="#b9843a"/></linearGradient>
+  </defs>
+  <path d="M22 0H586A24 24 0 0 0 634 0H828Q850 0 850 22V318Q850 340 828 340H634A24 24 0 0 0 586 340H22Q0 340 0 318V22Q0 0 22 0Z" fill="url(#tkb)"/>
+  <rect x="18" y="18" width="556" height="304" rx="8" fill="none" stroke="#e6c27a" stroke-opacity=".6" stroke-width="1.5"/>
+  <rect x="646" y="18" width="186" height="304" rx="8" fill="none" stroke="#e6c27a" stroke-opacity=".6" stroke-width="1.5"/>
+  <line x1="610" y1="36" x2="610" y2="304" stroke="#e6c27a" stroke-opacity=".7" stroke-width="2" stroke-dasharray="3 9" stroke-linecap="round"/>
+  <text x="296" y="100" text-anchor="middle" font-family="Montserrat" font-weight="500" font-size="26" letter-spacing="12" fill="#f1d79e">ÖĞRENCİLERE</text>
+  <text x="296" y="250" text-anchor="middle" font-family="Playfair Display" font-style="italic" font-weight="900" font-size="150" fill="url(#tkg)">Giriş</text>
+  <text x="739" y="120" text-anchor="middle" font-family="Montserrat" font-weight="500" font-size="20" letter-spacing="8" fill="#f1d79e">PAZAR</text>
+  <text x="739" y="215" text-anchor="middle" font-family="Playfair Display" font-style="italic" font-weight="900" font-size="78" fill="#fbf0dc">0 ₺</text>
+</svg>`;
+
+const ROWS=[
+  ['Pazartesi','Kapalı',1],
+  ['Salı','Kapalı',1],
+  ['Çarşamba','1+1 HER ŞEYDE<small>ŞİŞELER DAHİL</small>',0],
+  ['Perşembe','Kapalı',1],
+  ['Cuma','EMİR LUCA<small>SAHNE ALIYOR</small>',0],
+  ['Cumartesi','KUTSAL CUMARTESİ<small>EĞLENCE DİBİNE KADAR</small>',0],
+  ['Pazar','ÖĞRENCİ GECESİ<small>GİRİŞLER ÜCRETSİZ</small>',0],
+];
+$('rows').innerHTML=ROWS.map((r,i)=>`<div class="row ${r[2]?'off':''}" id="r${i}" style="top:${560+i*134}px"><div class="d"><span class="gold">${r[0]}</span></div><div class="x">${r[1]}</div></div>`).join('');
+
+// ---------- timeline (identical to v4) ----------
 const SEG=[{g:0,len:3},{f:'i1',parts:[['crowd',0,27],['sun',0,10]]},{f:'i2',parts:[['bottle',0,41]]},{g:1,len:4.2},
  {f:'i3',parts:[['dance',0,38]]},{g:2,len:4.8},{f:'i4',parts:[['conf',0,18],['leo',0,9],['blonde',0,18]]},{g:3,len:4.6},
  {f:'i5',parts:[['curly',0,25]]},{g:4,len:4.2},{f:'i6',parts:[['crowd',4,10],['conf',4,10],['blonde',2,8],['leo',0,6],['bottle',22,28],['sun',2,8]]},{g:5,len:7}];
-let acc=0;for(const s of SEG){if(s.f){s.frames=[];s.cuts=[];for(const [c,a,b] of s.parts){s.cuts.push(s.frames.length);for(let i=a;i<b;i++)s.frames.push(`foot/${c}/${String(i+1).padStart(3,'0')}.jpg`)}s.len=s.frames.length/30}s.start=acc;acc+=s.len}
+let acc=0;for(const s of SEG){if(s.f){s.frames=[];for(const [c,a,b] of s.parts){for(let i=a;i<b;i++)s.frames.push(`foot/${c}/${String(i+1).padStart(3,'0')}.jpg`)}s.len=s.frames.length/30}s.start=acc;acc+=s.len}
 const DUR=acc;
-const T=SEG.map(s=>s.start).concat([DUR]);
-let SS=0;
-function show(id,on){$(id).style.display=on?'block':'none'}
-function tf(el,s){el.style.transform=s}
-function op(el,o){el.style.opacity=o}
-function sheen(el,lt,start,len=1){el.style.setProperty('--sh',(lerp(-30,130,P(lt,start,start+len)))+'%')}
+const BOUNDS=SEG.slice(1).map(s=>s.start);
+
+// elegant reveal: rise + blur-to-sharp + fade, no overshoot
+function reveal(el,lt,start,dur=.8,dist=46){
+  const p=eQuint(P(lt,start,start+dur));
+  op(el,P(lt,start,start+dur*.6));
+  tf(el,`translateY(${(1-p)*dist}px)`);
+  el.style.filter=p<.999?`blur(${(1-p)*14}px)`:'none';
+}
+function shine(root,lt,start){root.querySelectorAll('.gold').forEach((g,i)=>g.style.setProperty('--sh',lerp(-30,135,eIO(P(lt,start+i*.15,start+i*.15+1.3)))+'%'))}
+function ebAnim(eb,lt,start){const p=eQuint(P(lt,start,start+.9));eb.querySelectorAll('.l').forEach(l=>l.style.width=(110*p)+'px');
+  const t=eb.querySelector('.t');op(t,P(lt,start,start+.5));t.style.letterSpacing=lerp(30,16,p)+'px';}
+// scene-wide reveal: every .r in order
+function sceneReveal(sc,lt,t0=.1,step=.16){
+  const items=[...sc.querySelectorAll('.r')];
+  items.forEach((el,i)=>{const s=t0+i*step;if(el.classList.contains('eb'))ebAnim(el,lt,s);else reveal(el,lt,s)});
+  shine(sc,lt,t0+items.length*step+.2);
+}
 
 async function render(t){
-  const seg=SEG.find(s=>t>=s.start&&t<s.start+s.len)||SEG[SEG.length-1];SS=seg.start;
-  // background motion
+  const seg=SEG.find(s=>t>=s.start&&t<s.start+s.len)||SEG[SEG.length-1];const SS=seg.start;const lt=t-SS;
   const sc=seg.f?-1:seg.g;
-  const hueShift=[0,8,-6,-12,6,0][Math.max(0,sc)]||0;
-  $('bg').style.filter=`brightness(${1+pulse(t)*.08})`;
-  tf($('leak1'),`translate(${-300+Math.sin(t*.5)*350}px,${-200+Math.cos(t*.37)*300}px)`);
-  tf($('leak2'),`translate(${400+Math.cos(t*.43)*300}px,${1000+Math.sin(t*.31)*300}px)`);
-  tf($('rays'),`rotate(${t*14}deg)`);
-  op($('rays'),sc<0?0:[.55,.5,.9,1,.6,.5][sc]*.4);
+
   {const bi=$('bgimg');const src=`bgv/${String(Math.min(1056,Math.floor(t*30+1e-6)+1)).padStart(4,'0')}.jpg`;if(bi.getAttribute('src')!==src){bi.setAttribute('src',src);try{await bi.decode()}catch(e){}}}
   tf($('refl'),`translate(${Math.sin(t*.35)*120}px,${Math.cos(t*.27)*60}px)`);
-  op($('leak1'),.55);op($('leak2'),.45);
+  tf($('leak1'),`translate(${-300+Math.sin(t*.4)*300}px,${-200+Math.cos(t*.3)*260}px)`);
+  tf($('leak2'),`translate(${400+Math.cos(t*.33)*260}px,${1000+Math.sin(t*.27)*260}px)`);
 
-  // transitions: whip blur + zoom + flash
-  let k=0;for(let i=1;i<T.length-1;i++){const d=Math.abs(t-T[i]);if(d<.22)k=Math.max(k,1-d/.22)}
-  k=k*k;
-  const bp=pulse(t)*.012;
-  $('stage').style.filter=k>.01?`blur(${k*26}px) brightness(${1+k*.7})`:'none';
-  tf($('stage'),`scale(${1+bp+k*.14}) rotate(${(t<T[1]?0:Math.sin(t*1.7))*k*4}deg)`);
-  op($('flash'),k*.55);
-  // intro fade-in / outro
-  $('root').style.opacity=Math.min(P(t,0,.4),1-P(t,DUR-.35,DUR));
+  // ---- transitions: soft dissolve through the glass + gold light sweep ----
+  const fin=eOut(P(lt,0,.45)), fout=eIO(P(lt,seg.len-.32,seg.len));
+  const isLast=seg===SEG[SEG.length-1], isFirst=seg===SEG[0];
+  const vin=isFirst?1:fin, vout=isLast?0:fout;
+  const st=$('stage');
+  op(st,Math.min(vin,1-vout));
+  tf(st,`scale(${lerp(1.035,1,vin)*lerp(1,.985,vout)})`);
+  const bl=(1-vin)*10+vout*10;st.style.filter=bl>.05?`blur(${bl}px)`:'none';
+  // sweep band across each boundary
+  let sw=-1;for(const b of BOUNDS){const p=(t-(b-.42))/.84;if(p>=0&&p<=1)sw=p}
+  const band=$('band');
+  if(sw>=0){op(band,Math.sin(sw*Math.PI));tf(band,`translateX(${lerp(-700,1300,eIO(sw))}px) rotate(18deg)`)}else op(band,0);
+  $('root').style.opacity=Math.min(P(t,0,.5),1-P(t,DUR-.4,DUR));
 
   for(let i=0;i<6;i++)show('s'+i,sc===i);
   show('foot',!!seg.f);
-  if(seg.f){const lt=t-SS;const fi=Math.min(seg.frames.length-1,Math.floor(lt*30+1e-6));
-    const img=$('fimg');const src=seg.frames[fi];if(img.getAttribute('src')!==src){img.setAttribute('src',src);try{await img.decode()}catch(e){}}
-    tf(img,`scale(${1.04+lt*.06})`);
-    document.querySelectorAll('.ov').forEach(o=>o.style.display=o.id==='ov_'+seg.f?'block':'none');
-    const ov=$('ov_'+seg.f);const a=eBack(P(lt,0.02,.3));op(ov,P(lt,0,.08));tf(ov,`scale(${lerp(1.9,1,a)*(1+pulse(t)*.04)})`);
-    ov.querySelectorAll('.gold,.chrome').forEach(e=>e.style.setProperty('--sh',lerp(-30,130,P(lt,.3,1.1))+'%'));
-    let ck=0;for(const c of seg.cuts){const d=(lt-c/30);if(d>=0&&d<.12)ck=Math.max(ck,1-d/.12)}
-    op($('flash'),Math.max(parseFloat($('flash').style.opacity)||0,ck*.35));
-  }
-  let boost=0;
 
-  // S0 intro
-  if(sc===0){const lt=t;
-    const lg=$('s0logo');const a=eElastic(P(lt,.15,1.1));
-    tf(lg,`scale(${lerp(.2,1,a)}) rotate(${(1-a)*-8}deg)`);op(lg,P(lt,.15,.35));
+  if(seg.f){
+    const fi=Math.min(seg.frames.length-1,Math.floor(lt*30+1e-6));
+    const img=$('fimg');const src=seg.frames[fi];if(img.getAttribute('src')!==src){img.setAttribute('src',src);try{await img.decode()}catch(e){}}
+    tf(img,`scale(${1.03+lt*.035})`);
+    document.querySelectorAll('.ov').forEach(o=>o.style.display=o.id==='ov_'+seg.f?'block':'none');
+    const ov=$('ov_'+seg.f);
+    [...ov.querySelectorAll('.r')].forEach((el,i)=>{const s=.05+i*.12;if(el.classList.contains('eb'))ebAnim(el,lt,s);else reveal(el,lt,s,.6,40)});
+    shine(ov,lt,.35);
+  }
+
+  if(sc===0){
+    const lg=$('s0logo');const p=eQuint(P(lt,.1,1.2));
+    op(lg,P(lt,.1,.7));tf(lg,`scale(${lerp(.9,1,p)}) translateY(${Math.sin(lt*1.6)*4}px)`);lg.style.filter=p<.999?`blur(${(1-p)*16}px)`:'none';
     logoChase('L0',lt);
-    const top=$('s0top');op(top,P(lt,.6,1));tf(top,`translateY(${(1-eOut(P(lt,.6,1.1)))*-60}px)`);top.style.letterSpacing=lerp(60,22,eOut(P(lt,.6,1.4)))+'px';
-    const bot=$('s0bot');op(bot,P(lt,1.0,1.3));tf(bot,`translateY(${(1-eBack(P(lt,1.0,1.6)))*160}px) scale(${lerp(1.4,1,eOut(P(lt,1,1.5)))})`);
-    bot.querySelector('.gold').style.setProperty('--sh',lerp(-30,130,P(lt,1.6,2.6))+'%');
-    tf($('s0logo'),$('s0logo').style.transform+` translateY(${Math.sin(lt*2)*6}px)`);
+    sceneReveal($('s0'),lt,.6,.22);
   }
-  // S1 Çarşamba
-  if(sc===1){const lt=t-SS;
-    const pill=$('s1pill');tf(pill,`translateX(${(1-eBack(P(lt,0,.45)))*-900}px)`);
-    const big=$('s1big');const a=eBack(P(lt,.15,.6));
-    tf(big,`scale(${lerp(2.6,1,a)*(1+pulse(t)*.05)})`);op(big,P(lt,.15,.3));sheen(big,lt,.8,.9);
-    const ha=$('s1a');op(ha,P(lt,.55,.75));tf(ha,`translateY(${(1-eOut(P(lt,.55,.9)))*80}px)`);
-    const sb=$('s1b');const sa=eBack(P(lt,.85,1.2));op(sb,P(lt,.85,.95));tf(sb,`scale(${lerp(2.2,1,sa)}) rotate(${lerp(-12,-3,sa)}deg)`);
-    const bl=$('bottleL'),br=$('bottleR');const up=eOut(P(lt,1.1,1.7));
-    const cl=P(lt,1.9,2.1),clk=Math.sin(cl*Math.PI);
-    tf(bl,`translate(${lerp(-300,6,up)+clk*14}px,${(1-up)*700}px) rotate(${lerp(-40,18,up)+clk*6}deg)`);
-    tf(br,`translate(${lerp(300,-6,up)-clk*14}px,${(1-up)*700}px) rotate(${lerp(40,-18,up)-clk*6}deg)`);
-    if(lt>1.95)boost=.6*(1-P(lt,1.95,2.6));
-    window._burst1=lt-2.0;window._spark1=lt-1.25;
+  if(sc===1){
+    sceneReveal($('s1'),lt,.05,.16);
+    const L=$('bottleL'),R=$('bottleR');const up=eQuint(P(lt,1.0,2.0));
+    const cl=P(lt,2.0,2.35),clk=Math.sin(cl*Math.PI);
+    op(L,P(lt,1.0,1.4));op(R,P(lt,1.0,1.4));
+    tf(L,`translate(${lerp(-160,6,up)+clk*10}px,${(1-up)*420}px) rotate(${lerp(-6,18,up)+clk*4}deg)`);
+    tf(R,`translate(${lerp(160,-6,up)-clk*10}px,${(1-up)*420}px) rotate(${lerp(6,-18,up)-clk*4}deg)`);
+    window._spark1=lt-1.7;
   }
-  // S2 Cuma
-  if(sc===2){const lt=t-SS;
-    const ps=[['p1',90,320,-12,-900],['p3',690,310,10,900],['p2',390,260,-2,0]];
-    ps.forEach(([id,x,y,rot,fromX],i)=>{const el=$(id);const a=eBack(P(lt,.05+i*.18,.55+i*.18));
-      el.style.left=x+'px';el.style.top=y+'px';
-      tf(el,`translate(${(1-a)*fromX}px,${(1-a)*(i===2?-900:300)+Math.sin(lt*1.5+i)*8}px) rotate(${rot+(1-a)*(i?40:-40)+Math.sin(lt+i)*2}deg) scale(${lerp(1.5,1,a)})`);
-      op(el,P(lt,.05+i*.18,.2+i*.18));});
-    const pill=$('s2pill');op(pill,P(lt,.7,.9));tf(pill,`scale(${lerp(.3,1,eBack(P(lt,.7,1.05)))})`);
-    [...document.querySelectorAll('#s2name .lt')].forEach((el,i)=>{const s=.95+i*.09,a=eOut(P(lt,s,s+.35));
-      op(el,P(lt,s,s+.12));el.style.filter=(el.classList.contains('gold')?'':'')+'';
-      tf(el,`translateY(${(1-a)*-120}px) scale(${lerp(2.2,1,a)}) rotate(${(1-a)*(i%2?14:-14)}deg)`);
-      el.style.setProperty('--sh',lerp(-30,130,P(lt,2.1+i*.05,3.0+i*.05))+'%');});
-    const nm=$('s2name');tf(nm,`scale(${1+pulse(t)*.03})`);
-    const sub=$('s2sub');op(sub,P(lt,2.0,2.3));sub.style.letterSpacing=lerp(50,16,eOut(P(lt,2.0,2.8)))+'px';
-    if(lt>1.7)boost=.5*(1-P(lt,1.7,2.4));
+  if(sc===2){
+    const ps=[['p1',-9],['p3',8],['p2',-2]];
+    ps.forEach(([id,rot],i)=>{const el=$(id);const s=.05+i*.16,p=eQuint(P(lt,s,s+1.0));
+      op(el,P(lt,s,s+.5));tf(el,`translateY(${(1-p)*90+Math.sin(lt*1.1+i)*5}px) rotate(${rot+(1-p)*(i===1?6:-6)+Math.sin(lt*.8+i)*.8}deg) scale(${lerp(1.06,1,p)})`);});
+    sceneReveal($('s2'),lt,.55,.2);
   }
-  // S3 Cumartesi
-  if(sc===3){const lt=t-SS;
-    const pill=$('s3pill');tf(pill,`translateX(${(1-eBack(P(lt,0,.45)))*900}px)`);
-    const h=$('halo');const ha=eElastic(P(lt,.2,1.1));op(h,P(lt,.2,.4)*(.85+.15*Math.sin(lt*6)));
-    tf(h,`translateY(${-60+Math.sin(lt*2.2)*8}px) scale(${ha}) rotate(${Math.sin(lt*1.4)*4}deg)`);
-    const a=$('s3a');op(a,P(lt,.25,.5));tf(a,`scale(${lerp(.4,1,eBack(P(lt,.25,.7)))})`);
-    const b=$('s3b');op(b,P(lt,.5,.65));tf(b,`translateY(${(1-eOut(P(lt,.5,.9)))*120}px) scale(${lerp(1.6,1,eOut(P(lt,.5,.9)))})`);sheen(b,lt,1.0,.9);
-    const c=$('s3c');op(c,P(lt,.9,1.1));c.style.letterSpacing=lerp(40,14,eOut(P(lt,.9,1.6)))+'px';
-    const d=$('s3d');const lines=d.children;
-    [...lines].forEach((el,i)=>{const s=1.5+i*.28,aa=eBack(P(lt,s,s+.3));op(el,P(lt,s,s+.06));tf(el,`scale(${lerp(3,1,aa)})`)});
-    // shake + strobe on slams
-    let sh=0;for(let i=0;i<3;i++){const s=1.5+i*.28+.12;if(lt>s&&lt<s+.25)sh=Math.max(sh,1-(lt-s)/.25)}
-    if(lt>2.6){sh=Math.max(sh,.25*pulse(t))}
-    tf(d,`translate(${Math.sin(lt*90)*sh*18}px,${Math.cos(lt*77)*sh*14}px) rotate(${Math.sin(lt*60)*sh*2}deg)`);
-    boost=sh*.8; if(lt>2.6&&(Math.floor(lt*8)%4===0))op($('flash'),Math.max(parseFloat($('flash').style.opacity)||0,.22));
+  if(sc===3){
+    sceneReveal($('s3'),lt,.05,.2);
+    const h=$('halo');const p=eQuint(P(lt,.35,1.4));op(h,P(lt,.35,.9)*(.85+.15*Math.sin(lt*3)));
+    tf(h,`translateY(${(1-p)*-30+Math.sin(lt*1.8)*5}px) scaleX(${lerp(.6,1,p)})`);
   }
-  // S4 Pazar
-  if(sc===4){const lt=t-SS;
-    const pill=$('s4pill');tf(pill,`translateX(${(1-eBack(P(lt,0,.45)))*-900}px)`);
-    const a=$('s4a');const kids=a.children;
-    tf(kids[0],`translateX(${(1-eOut(P(lt,.15,.55)))*-1100}px) skewX(${(1-eOut(P(lt,.15,.55)))*-20}deg)`);
-    tf(kids[1],`translateX(${(1-eOut(P(lt,.35,.75)))*1100}px) skewX(${(1-eOut(P(lt,.35,.75)))*20}deg)`);
-    sheen(kids[0],lt,1,.9);sheen(kids[1],lt,1.2,.9);
-    const tk=$('ticket');const ta=eBack(P(lt,.7,1.15));op(tk,P(lt,.7,.8));
-    tf(tk,`translateY(${(1-ta)*700}px) rotate(${lerp(18,-3,ta)+Math.sin(lt*1.6)*1}deg)`);
-    const st=$('stampIn');const sa=P(lt,1.5,1.72);op(st,P(lt,1.5,1.55));
-    tf(st,`scale(${lerp(3.5,1,eOut(sa))}) rotate(${lerp(-30,-9,eOut(sa))}deg)`);
-    let sh=lt>1.72&&lt<2.0?1-(lt-1.72)/.28:0;
-    tf($('stamp'),`translate(${Math.sin(lt*90)*sh*14}px,${Math.cos(lt*80)*sh*10}px)`);
-    tf($('s4'),`translate(${Math.sin(lt*85)*sh*10}px,${Math.cos(lt*70)*sh*8}px)`);
-    boost=sh*.7;window._burst4=lt-1.72;
+  if(sc===4){
+    sceneReveal($('s4'),lt,.05,.2);
+    const tk=$('ticket');const p=eQuint(P(lt,.7,1.7));op(tk,P(lt,.7,1.2));tf(tk,`translateY(${(1-p)*70}px) rotate(${lerp(-2.5,-1.5,p)}deg)`);tk.style.filter=p<.999?`blur(${(1-p)*12}px)`:'none';
+    const se=$('seal');const q=eQuint(P(lt,1.5,2.3));op(se,P(lt,1.5,1.9));tf(se,`scale(${lerp(1.25,1,q)}) rotate(${lerp(-25,-10,q)}deg)`);se.style.filter=q<.999?`blur(${(1-q)*8}px)`:'none';
   }
-  // S5 Final
-  if(sc===5){const lt=t-SS;
-    const lg=$('s5logo');const a=eBack(P(lt,.05,.6));tf(lg,`scale(${lerp(.3,1,a)}) translateY(${Math.sin(lt*2)*5}px)`);op(lg,P(lt,.05,.2));
+  if(sc===5){
+    const lg=$('s5logo');const p=eQuint(P(lt,.05,1.1));op(lg,P(lt,.05,.6));tf(lg,`scale(${lerp(.92,1,p)})`);lg.style.filter=p<.999?`blur(${(1-p)*14}px)`:'none';
     logoChase('L5',lt);
-    const ti=$('s5title');op(ti,P(lt,.4,.7));ti.style.letterSpacing=lerp(50,20,eOut(P(lt,.4,1.2)))+'px';
-    ROWS.forEach((r,i)=>{const el=$('r'+i);const s=.55+i*.14,aa=eOut(P(lt,s,s+.45));op(el,P(lt,s,s+.15));
-      tf(el,`translateX(${(1-aa)*(i%2?1:-1)*1100}px) scale(${r[2]?1:1+pulse(t)*.012*(lt>2.5)})`);
-      if(!r[2]){const g=.25+.35*Math.max(0,Math.sin(lt*3-i*.7));el.style.boxShadow=`inset 0 0 0 2px rgba(255,210,150,${g}),0 0 ${30*g}px rgba(255,120,40,${g*.8})`}});
+    ebAnim($('s5eb'),lt,.45);
+    ROWS.forEach((r,i)=>{reveal($('r'+i),lt,.7+i*.13,.8,30)});
+    shine($('rows'),lt,2.0);
   }
 
   {const a=SEG[1].start,b=SEG[SEG.length-1].start;const m=$('mini');
-   const v=Math.min(P(t,a-.35,a),1-P(t,b,b+.35));op(m,v);logoChase('LM',t);
-   tf(m,`scale(${(.85+.15*eOut(v))*(1+pulse(t)*.03)})`);m.style.filter=`drop-shadow(0 6px 14px rgba(0,0,0,.5))`;}
-  drawFX(t,boost);
-  if(sc===1){sparkBurst($('clink'),window._burst1,11,34);document.querySelectorAll('#s1 .tip').forEach((e,i)=>sparkler(e,window._spark1,5+i));}
-  if(sc===4)sparkBurst($('stamp'),window._burst4,21,30,'255,200,170');
+   const v=Math.min(P(t,a-.4,a),1-P(t,b,b+.4));op(m,v);logoChase('LM',t);m.style.filter='drop-shadow(0 6px 14px rgba(0,0,0,.5))';}
+  drawFX(t,0);
+  if(sc===1)document.querySelectorAll('#s1 .tip').forEach((e,i)=>sparkler(e,window._spark1,5+i));
 }
 window.render=render;window.DUR=DUR;
 </script>
