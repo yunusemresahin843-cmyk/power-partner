@@ -198,57 +198,8 @@ function logoChase(id,t){
   a.setAttribute('opacity',.45+.55*k); b.setAttribute('opacity',.45+.55*(1-k));
 }
 
-function bottle(id){
-  const O='M43 0H77V10H75V120C75 165 116 180 116 235V404Q116 416 104 416H16Q4 416 4 404V235C4 180 45 165 45 120V10H43Z';
-  return `<svg width="170" height="595" viewBox="0 0 120 420" style="overflow:visible">
-  <defs>
-    <clipPath id="cp${id}"><path d="${O}"/></clipPath>
-    <linearGradient id="gl${id}" x1="0" x2="1">
-      <stop offset="0" stop-color="#010603"/><stop offset=".12" stop-color="#08200e"/><stop offset=".26" stop-color="#1c5228"/>
-      <stop offset=".34" stop-color="#2c6d38"/><stop offset=".46" stop-color="#0f3a19"/><stop offset=".7" stop-color="#05170a"/>
-      <stop offset=".86" stop-color="#0e321a"/><stop offset="1" stop-color="#010402"/></linearGradient>
-    <linearGradient id="cy${id}" x1="0" x2="1"><stop offset="0" stop-color="#000" stop-opacity=".65"/><stop offset=".22" stop-color="#000" stop-opacity="0"/><stop offset=".78" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".7"/></linearGradient>
-    <linearGradient id="rim${id}" x1="0" x2="1"><stop offset="0" stop-color="#ff5a3a" stop-opacity=".9"/><stop offset=".15" stop-color="#ff5a3a" stop-opacity="0"/><stop offset=".85" stop-color="#ff5a3a" stop-opacity="0"/><stop offset="1" stop-color="#ff7a4a" stop-opacity=".9"/></linearGradient>
-    <linearGradient id="fo${id}" x1="0" x2="1">
-      <stop offset="0" stop-color="#4a2a00"/><stop offset=".18" stop-color="#b07818"/><stop offset=".32" stop-color="#ffe7a0"/><stop offset=".42" stop-color="#d9a640"/>
-      <stop offset=".6" stop-color="#8a5a10"/><stop offset=".8" stop-color="#c89436"/><stop offset="1" stop-color="#3a2000"/></linearGradient>
-    <linearGradient id="lb${id}" x1="0" x2="1">
-      <stop offset="0" stop-color="#4a3e28"/><stop offset=".15" stop-color="#b9a983"/><stop offset=".32" stop-color="#f6eedb"/><stop offset=".42" stop-color="#fffaf0"/>
-      <stop offset=".7" stop-color="#d6c8a4"/><stop offset=".9" stop-color="#7a6a4a"/><stop offset="1" stop-color="#3a3020"/></linearGradient>
-    <linearGradient id="hv${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".15" stop-color="#fff" stop-opacity=".85"/><stop offset=".8" stop-color="#fff" stop-opacity=".55"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
-    <filter id="sb${id}"><feGaussianBlur stdDeviation="1.6"/></filter>
-    <filter id="sb2${id}"><feGaussianBlur stdDeviation="4"/></filter>
-  </defs>
-  <ellipse cx="60" cy="418" rx="62" ry="7" fill="#000" opacity=".45" filter="url(#sb2${id})"/>
-  <path d="${O}" fill="url(#gl${id})"/>
-  <g clip-path="url(#cp${id})">
-    <!-- body label -->
-    <path d="M0 252Q60 264 120 252V352Q60 364 0 352Z" fill="url(#lb${id})"/>
-    <path d="M0 256Q60 268 120 256" stroke="#b8862a" stroke-width="1.6" fill="none"/>
-    <path d="M0 348Q60 360 120 348" stroke="#b8862a" stroke-width="1.6" fill="none"/>
-    <text x="60" y="293" text-anchor="middle" font-family="Playfair Display" font-style="italic" font-weight="900" font-size="19" fill="#5a1a06">Liverpool</text>
-    <text x="60" y="307" text-anchor="middle" font-family="Montserrat" font-weight="800" font-size="6.5" letter-spacing="3" fill="#7a3a10">CONCERT · CUVÉE</text>
-    <text x="60" y="342" text-anchor="middle" font-family="Playfair Display" font-style="italic" font-weight="900" font-size="30" fill="#a8680a">1+1</text>
-    <!-- foil -->
-    <path d="M43 0H77V10H75V120C75 136 80 146 86 153L80 160L73 151L66 162L60 152L54 162L47 151L40 160L34 153C40 146 45 136 45 120V10H43Z" fill="url(#fo${id})"/>
-    <g stroke="#3a2000" stroke-opacity=".35" stroke-width=".7" fill="none">
-      <path d="M47 20l4 18-2 22 3 25"/><path d="M70 14l-3 30 2 20-1 30"/><path d="M58 40l2 16-1 24"/><path d="M50 120l-4 26"/><path d="M71 122l5 22"/></g>
-    <g stroke="#fff6d0" stroke-opacity=".45" stroke-width=".6" fill="none"><path d="M54 8l1 40-1 30"/><path d="M63 60l1 30"/></g>
-    <!-- neck collar -->
-    <rect x="44" y="98" width="32" height="20" fill="#7a0d05"/>
-    <rect x="44" y="98" width="32" height="2" fill="#e8b54a"/><rect x="44" y="116" width="32" height="2" fill="#e8b54a"/>
-    <text x="60" y="112" text-anchor="middle" font-family="Playfair Display" font-style="italic" font-weight="900" font-size="9" fill="#f2cf7a">LC</text>
-    <!-- cylinder shading over everything -->
-    <rect x="0" y="0" width="120" height="420" fill="url(#cy${id})"/>
-    <!-- speculars -->
-    <path d="M16 245V398" stroke="url(#hv${id})" stroke-width="5" stroke-linecap="round" filter="url(#sb${id})"/>
-    <path d="M21 238C26 196 47 176 51 140" stroke="#fff" stroke-opacity=".55" stroke-width="3" fill="none" stroke-linecap="round" filter="url(#sb${id})"/>
-    <path d="M24 250V396" stroke="#fff" stroke-opacity=".25" stroke-width="1.2"/>
-    <rect x="92" y="240" width="9" height="160" fill="#fff" opacity=".13" filter="url(#sb2${id})"/>
-    <path d="M49 12V96" stroke="#fff" stroke-opacity=".7" stroke-width="2" filter="url(#sb${id})"/>
-  </g>
-  <path d="${O}" fill="none" stroke="url(#rim${id})" stroke-width="1.4" stroke-opacity=".6"/>
-  </svg><div class="tip" style="position:absolute;left:85px;top:2px;width:1px;height:1px"></div>`;
+function bottle(id){ // photoreal Blender render (dark green glass, gold foil, Liverpool label); tip = sparkler anchor on the foil top
+  return `<div style="position:absolute;left:21px;top:580px;width:128px;height:18px;border-radius:50%;background:radial-gradient(closest-side,rgba(0,0,0,.6),rgba(0,0,0,0));filter:blur(3px)"></div><img src="bottle_${id}.png" alt="" style="position:absolute;left:3px;top:0;width:164px;height:589px;display:block"><div class="tip" style="position:absolute;left:85px;top:2px;width:1px;height:1px"></div>`;
 }
 
 const cv=$('fx'),cx=cv.getContext('2d');
