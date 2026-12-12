@@ -14,19 +14,20 @@ const eIO=x=>x<.5?4*x*x*x:1-Math.pow(-2*x+2,3)/2;
 const eIn=x=>x*x*x;
 function rng(seed){return()=>{seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 
-const renderer=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});
+const renderer=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true,alpha:true});
 renderer.setSize(W,H);renderer.setPixelRatio(1);
 renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=.85;
 document.body.appendChild(renderer.domElement);
 const scene=new THREE.Scene();
 {const c=document.createElement('canvas');c.width=16;c.height=512;const g=c.getContext('2d');const gr=g.createLinearGradient(0,0,0,512);
  gr.addColorStop(0,'#070000');gr.addColorStop(.4,'#3a0604');gr.addColorStop(.6,'#8a1207');gr.addColorStop(.78,'#3a0503');gr.addColorStop(1,'#0a0000');g.fillStyle=gr;g.fillRect(0,0,16,512);
- const bt=new THREE.CanvasTexture(c);bt.colorSpace=THREE.SRGBColorSpace;scene.background=bt;}
+ const bt=new THREE.CanvasTexture(c);bt.colorSpace=THREE.SRGBColorSpace;scene.background=bt;window.BGT=bt;}
 scene.fog=new THREE.FogExp2(0x1a0202,0.016);
 const pm=new THREE.PMREMGenerator(renderer);
 scene.environment=pm.fromScene(new RoomEnvironment(),0.04).texture;
 scene.environmentIntensity=0.35;
 const camera=new THREE.PerspectiveCamera(50,W/H,0.1,200);
+const env=new THREE.Group();scene.add(env);
 
 // ---------- sign geometry ----------
 const SW=7.6,SH=3.3,SR=0.6,SD=0.5;
@@ -95,27 +96,27 @@ const bulbB=new THREE.MeshStandardMaterial({color:0xffb080,emissive:0xff8a4a,emi
  ia.count=na;ib.count=nb;sign.add(ia);sign.add(ib);}
 // legs + stage
 const metal=new THREE.MeshStandardMaterial({color:0x2a0a08,metalness:.9,roughness:.25});
-for(const x of [-2.4,2.4]){const leg=new THREE.Mesh(new THREE.CylinderGeometry(.07,.07,1.6,16),metal);leg.position.set(x,-SH/2-.8,0);sign.add(leg)}
+window.legs=[];for(const x of [-2.4,2.4]){const leg=new THREE.Mesh(new THREE.CylinderGeometry(.07,.07,1.6,16),metal);leg.position.set(x,-SH/2-.8,0);sign.add(leg);legs.push(leg)}
 sign.position.y=0.2;
 const stage=new THREE.Mesh(new THREE.CylinderGeometry(5.2,5.4,.45,96),new THREE.MeshStandardMaterial({color:0x140202,metalness:.6,roughness:.22,envMapIntensity:.15}));
-stage.position.y=-SH/2-1.6+.2-.225;scene.add(stage);
+stage.position.y=-SH/2-1.6+.2-.225;env.add(stage);
 const ringM=new THREE.MeshStandardMaterial({color:0xff3a12,emissive:0xff2a08,emissiveIntensity:2.5});
-const ring=new THREE.Mesh(new THREE.TorusGeometry(5.25,.035,10,200),ringM);ring.rotation.x=Math.PI/2;ring.position.y=stage.position.y+.23;scene.add(ring);
+const ring=new THREE.Mesh(new THREE.TorusGeometry(5.25,.035,10,200),ringM);ring.rotation.x=Math.PI/2;ring.position.y=stage.position.y+.23;env.add(ring);
 const floor=new THREE.Mesh(new THREE.PlaneGeometry(200,200),new THREE.MeshStandardMaterial({color:0x0b0101,metalness:.25,roughness:.62,envMapIntensity:0}));
-floor.rotation.x=-Math.PI/2;floor.position.y=stage.position.y-.225;scene.add(floor);
+floor.rotation.x=-Math.PI/2;floor.position.y=stage.position.y-.225;env.add(floor);
 // surrounding pillars with red light strips
 {const pm2=new THREE.MeshStandardMaterial({color:0x120303,metalness:.4,roughness:.5});
  const sm=new THREE.MeshStandardMaterial({color:0xff2a10,emissive:0xff1a05,emissiveIntensity:2.2});
  for(let i=0;i<12;i++){const a=i/12*Math.PI*2,R=34;
-   const p=new THREE.Mesh(new THREE.BoxGeometry(1.4,16,1.4),pm2);p.position.set(Math.sin(a)*R,floor.position.y+8,Math.cos(a)*R);p.rotation.y=a;scene.add(p);
-   const s=new THREE.Mesh(new THREE.BoxGeometry(.12,14,.12),sm);s.position.set(Math.sin(a)*(R-.75),floor.position.y+8,Math.cos(a)*(R-.75));scene.add(s);}
+   const p=new THREE.Mesh(new THREE.BoxGeometry(1.4,16,1.4),pm2);p.position.set(Math.sin(a)*R,floor.position.y+8,Math.cos(a)*R);p.rotation.y=a;env.add(p);
+   const s=new THREE.Mesh(new THREE.BoxGeometry(.12,14,.12),sm);s.position.set(Math.sin(a)*(R-.75),floor.position.y+8,Math.cos(a)*(R-.75));env.add(s);}
  // big glowing red screen far away (like a stage portal)
- const scr=new THREE.Mesh(new THREE.PlaneGeometry(26,16),new THREE.MeshBasicMaterial({color:0xb01208}));scr.position.set(0,4,-44);scene.add(scr);
+ const scr=new THREE.Mesh(new THREE.PlaneGeometry(26,16),new THREE.MeshBasicMaterial({color:0xb01208}));scr.position.set(0,4,-44);env.add(scr);
 }
 // floating dust
 {const r=rng(5);const n=900,pos=new Float32Array(n*3);for(let i=0;i<n;i++){const a=r()*Math.PI*2,R=2+r()*24;pos[i*3]=Math.sin(a)*R;pos[i*3+1]=-3+r()*10;pos[i*3+2]=Math.cos(a)*R}
  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(pos,3));
- window.dust=new THREE.Points(g,new THREE.PointsMaterial({color:0xffc89a,size:.05,transparent:true,opacity:.8,blending:THREE.AdditiveBlending,depthWrite:false}));scene.add(dust);}
+ window.dust=new THREE.Points(g,new THREE.PointsMaterial({color:0xffc89a,size:.05,transparent:true,opacity:.8,blending:THREE.AdditiveBlending,depthWrite:false}));env.add(dust);}
 // lights
 scene.add(new THREE.AmbientLight(0x400808,1.2));
 const key=new THREE.SpotLight(0xffd6b0,45,40,Math.PI/7,.6,1.5);key.position.set(2,9,12);key.target=sign;scene.add(key);
@@ -134,7 +135,19 @@ window.READY=(async()=>{await document.fonts.load('italic 900 250px "Playfair Di
 window.renderAt=async(t,mode)=>{
   await window.READY;
   let th,R,h,ly;
-  if(mode==='in'){
+  const flip=mode==='flip';
+  env.visible=!flip;legs.forEach(l=>l.visible=!flip);scene.background=flip?null:BGT;scene.fog.density=flip?0:.016;
+  sign.rotation.y=0;
+  if(flip){ // t in [0,1]: sign spins from edge (90deg) through face to edge (270deg)
+    sign.rotation.y=Math.PI/2+Math.PI*eIO(t);
+    camera.position.set(0,.2,17.7);camera.lookAt(0,.2,0);
+    const c=.5+.5*Math.sin(t*9);bulbA.emissiveIntensity=1.6+1.4*c;bulbB.emissiveIntensity=1.6+1.4*(1-c);
+    renderer.setClearColor(0x000000,0);renderer.render(scene,camera);return;
+  }
+  if(mode==='rin'){ // short reel intro: fast orbit, then the sign turns to its edge
+    const k=eIO(P(t,0,1.25));th=lerp(-Math.PI*2,0,k);R=lerp(22,17.7,k);h=lerp(4.5,0,k);ly=.2;
+    sign.rotation.y=Math.PI/2*eIn(P(t,1.22,1.6));
+  }else if(mode==='in'){
     const k=eIO(P(t,0,3.4));th=lerp(-Math.PI*2,0,k);R=lerp(22,16,k);h=lerp(7,0.8,k);ly=lerp(-.8,.2,k);
     const pi=eIn(P(t,3.35,4.1));R=lerp(R,5.2,pi);h=lerp(h,.3,pi);
   }else{

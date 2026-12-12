@@ -1,0 +1,456 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<link rel="stylesheet" href="../fonts/node_modules/@fontsource/playfair-display/400-italic.css">
+<link rel="stylesheet" href="../fonts/node_modules/@fontsource/playfair-display/700-italic.css">
+<link rel="stylesheet" href="../fonts/node_modules/@fontsource/playfair-display/900-italic.css">
+<link rel="stylesheet" href="../fonts/node_modules/@fontsource/montserrat/500.css">
+<link rel="stylesheet" href="../fonts/node_modules/@fontsource/montserrat/600.css">
+<link rel="stylesheet" href="../fonts/node_modules/@fontsource/montserrat/700.css">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{width:1080px;height:1920px;overflow:hidden;background:#0c0000}
+body{perspective:2400px;perspective-origin:50% 50%}
+#back{position:absolute;inset:0;background:radial-gradient(80% 55% at 50% 50%,#4a0806 0%,#1c0201 55%,#060000 100%)}
+#back .fl{position:absolute;left:0;right:0;top:1180px;height:300px;background:radial-gradient(50% 50% at 50% 50%,rgba(255,80,40,.28),transparent 70%)}
+#signimg{position:absolute;left:0;top:0;width:1080px;height:1920px;display:none;mix-blend-mode:screen}
+#rinimg{position:absolute;left:0;top:0;width:1080px;height:1920px;display:none}
+#root{position:absolute;inset:0;overflow:hidden;transform-origin:50% 50%;backface-visibility:hidden;box-shadow:0 0 0 2px rgba(233,196,125,.0)}
+#bg{position:absolute;inset:-100px;background:#2a0300}
+#glass{position:absolute;inset:0;pointer-events:none}
+#glass .tint{position:absolute;inset:0;background:radial-gradient(110% 70% at 50% 40%,rgba(255,60,20,.06),rgba(50,0,0,.45))}
+#glass .brush{position:absolute;inset:0;background:repeating-linear-gradient(97deg,rgba(255,220,200,.025) 0 2px,transparent 2px 7px,rgba(0,0,0,.035) 7px 9px,transparent 9px 15px);mix-blend-mode:overlay}
+#glass .refl{position:absolute;left:-600px;top:-400px;width:2400px;height:2800px;
+  background:linear-gradient(118deg,transparent 30%,rgba(255,235,220,.08) 36%,rgba(255,235,220,.02) 40%,transparent 44%,transparent 56%,rgba(255,235,220,.05) 59%,transparent 62%)}
+#glass .edge{position:absolute;inset:0;box-shadow:inset 0 0 0 3px rgba(255,180,160,.10),inset 0 0 120px rgba(255,90,60,.10)}
+.leak{position:absolute;border-radius:50%;mix-blend-mode:screen;pointer-events:none}
+#fx{position:absolute;inset:0}
+#vig{position:absolute;inset:0;background:radial-gradient(130% 95% at 50% 45%,transparent 48%,rgba(0,0,0,.72) 100%)}
+#sweep{position:absolute;inset:0;overflow:hidden;pointer-events:none;mix-blend-mode:screen}
+#sweep .band{position:absolute;top:-300px;left:0;width:520px;height:2520px;transform-origin:50% 50%;
+  background:linear-gradient(90deg,transparent,rgba(255,214,160,.10) 30%,rgba(255,236,205,.42) 50%,rgba(255,214,160,.10) 70%,transparent)}
+#stage{position:absolute;inset:0;transform-origin:50% 48%}
+.scene{position:absolute;inset:0;display:none}
+.ov{position:absolute;left:0;right:0;text-align:center;display:none}
+.abs{position:absolute;left:0;right:0;text-align:center}
+.sh{filter:drop-shadow(0 6px 22px rgba(20,0,0,.55))}
+.pf{font-family:'Playfair Display',serif;font-style:italic;font-weight:900;line-height:1.02}
+.pfl{font-family:'Playfair Display',serif;font-style:italic;font-weight:400;line-height:1.05}
+.gold{color:transparent;display:inline-block;padding:0 .12em;
+  background-image:linear-gradient(105deg,transparent calc(var(--sh,-50%) - 7%),rgba(255,250,235,.75) var(--sh,-50%),transparent calc(var(--sh,-50%) + 7%)),
+    linear-gradient(180deg,#fff7e2 0%,#f8e0a6 30%,#e4b867 62%,#b9843a 100%);
+  -webkit-background-clip:text;background-clip:text}
+.cream{color:#fbf0dc}
+.caps{font-family:'Montserrat',sans-serif;font-weight:500;text-transform:uppercase;color:#f1d79e}
+.eb{display:flex;align-items:center;justify-content:center;gap:26px}
+.eb .l{display:block;height:2px;width:110px;background:linear-gradient(90deg,transparent,#e6c27a)}
+.eb .l.r{background:linear-gradient(270deg,transparent,#e6c27a)}
+.eb .t{font-family:'Montserrat',sans-serif;font-weight:500;font-size:36px;letter-spacing:16px;padding-left:16px;color:#f1d79e;text-shadow:0 2px 14px rgba(0,0,0,.6)}
+.frame{display:inline-block;border:2px solid rgba(233,196,125,.85);padding:20px 34px 20px 52px;font-family:'Montserrat';font-weight:600;font-size:46px;letter-spacing:18px;color:#fbf0dc;
+  background:rgba(40,0,0,.35);box-shadow:inset 0 0 0 6px rgba(40,0,0,.2),inset 0 0 0 8px rgba(233,196,125,.35)}
+.polaroid{position:absolute;width:290px;height:350px;background:#f8f2e6;padding:16px 16px 66px;box-shadow:0 24px 50px rgba(0,0,0,.5)}
+.polaroid .in{width:100%;height:100%;overflow:hidden;position:relative;background:#200400}
+.polaroid .cap{position:absolute;left:0;right:0;bottom:12px;text-align:center;font-family:'Playfair Display',serif;font-style:italic;font-weight:400;font-size:34px;color:#5a1800}
+.row{position:absolute;left:70px;right:70px;height:116px;display:flex;align-items:center;
+  background:linear-gradient(90deg,rgba(25,0,0,0),rgba(25,0,0,.45) 15%,rgba(25,0,0,.45) 85%,rgba(25,0,0,0));border-bottom:1.5px solid rgba(230,194,122,.35)}
+.row .d{width:370px;padding-left:36px;font-family:"Playfair Display";font-style:italic;font-weight:900;font-size:52px}
+.row .x{flex:1;font-family:'Montserrat';font-weight:600;font-size:30px;letter-spacing:2px;color:#fbf0dc;line-height:1.25}
+.row .x small{display:block;font-weight:500;font-size:22px;letter-spacing:4px;color:#e9c983}
+.row.off .d{opacity:.42}
+.row.off .x{font-family:'Playfair Display';font-style:italic;font-weight:400;font-size:36px;letter-spacing:1px;color:rgba(251,240,220,.42)}
+#seal{position:absolute;width:210px;height:210px;border-radius:50%;
+  background:radial-gradient(circle at 35% 30%,#fff3cf,#f0cd85 35%,#c48d3e 75%,#8a5a1e);
+  box-shadow:0 14px 30px rgba(0,0,0,.5),inset 0 0 0 6px rgba(255,240,200,.35),inset 0 0 0 10px rgba(120,70,10,.45);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;color:#4a1a02}
+</style>
+</head>
+<body>
+<div id="back"><div class="fl"></div></div>
+<img id="rinimg">
+<div id="root">
+  <div id="bg"><img id="bgimg" style="position:absolute;left:100px;top:100px;width:1080px;height:1920px"></div>
+  <div class="leak" id="leak1" style="width:1400px;height:1400px;background:radial-gradient(circle,rgba(255,190,110,.35),transparent 65%)"></div>
+  <div class="leak" id="leak2" style="width:1200px;height:1200px;background:radial-gradient(circle,rgba(255,70,30,.3),transparent 65%)"></div>
+  <div id="glass"><div class="tint"></div><div class="brush"></div><div class="refl" id="refl"></div><div class="edge"></div></div>
+  <div id="stage">
+    <div class="scene" id="foot">
+      <img id="fimg" style="position:absolute;left:0;top:0;width:1080px;height:1920px;object-fit:cover;transform-origin:50% 45%">
+      <div style="position:absolute;inset:0;background:radial-gradient(120% 70% at 50% 50%,rgba(0,0,0,.15),rgba(0,0,0,.6)),linear-gradient(180deg,rgba(40,5,0,.3),transparent 30%,transparent 65%,rgba(40,5,0,.55))"></div>
+      <div class="ov sh" id="ov_i1" style="top:700px"><div class="eb r"><span class="l"></span><span class="t">BU HAFTA</span><span class="l r"></span></div><div class="r" style="margin-top:30px"><span class="pf gold" style="font-size:190px">Neler var?</span></div></div>
+      <div class="ov sh" id="ov_i2" style="top:600px"><div class="eb r"><span class="l"></span><span class="t">ÇARŞAMBA</span><span class="l r"></span></div><div class="r"><span class="pf gold" style="font-size:400px;line-height:1.1">1+1</span></div></div>
+      <div class="ov sh" id="ov_i3" style="top:700px"><div class="eb r"><span class="l"></span><span class="t">CUMA</span><span class="l r"></span></div><div class="r" style="margin-top:30px"><span class="pf gold" style="font-size:200px">Emir Luca</span></div></div>
+      <div class="ov sh" id="ov_i4" style="top:690px"><div class="r"><span class="pf gold" style="font-size:220px">Kutsal</span></div><div class="r caps" style="font-size:58px;letter-spacing:26px;padding-left:26px;margin-top:10px;color:#fbf0dc">CUMARTESİ</div></div>
+      <div class="ov sh" id="ov_i5" style="top:600px"><div class="eb r"><span class="l"></span><span class="t">PAZAR</span><span class="l r"></span></div><div class="r" style="margin-top:20px"><span class="pf cream" style="font-size:210px">Öğrenci</span></div><div class="r"><span class="pf gold" style="font-size:210px">Gecesi</span></div></div>
+      <div class="ov sh" id="ov_i6" style="top:720px"><div class="r"><span class="pf cream" style="font-size:190px">Seni</span></div><div class="r"><span class="pf gold" style="font-size:190px">bekliyoruz</span></div></div>
+    </div>
+
+    <!-- S0 INTRO -->
+    <div class="scene" id="s0">
+      <div class="abs sh" style="top:470px"><div class="eb r" id="s0eb"><span class="l"></span><span class="t">BU HAFTA</span><span class="l r"></span></div></div>
+      <div class="abs" id="s0logo" style="top:570px"></div>
+      <div class="abs sh" style="top:990px">
+        <div class="r"><span class="pf gold" style="font-size:180px">Haftalık</span></div>
+        <div class="r caps" style="font-size:52px;letter-spacing:30px;padding-left:30px;margin-top:6px;color:#fbf0dc">PROGRAM</div>
+      </div>
+    </div>
+
+    <!-- S1 ÇARŞAMBA -->
+    <div class="scene" id="s1">
+      <div class="abs sh" style="top:320px"><div class="eb r"><span class="l"></span><span class="t">ÇARŞAMBA</span><span class="l r"></span></div></div>
+      <div class="abs sh" style="top:370px"><div class="r"><span class="pf gold" style="font-size:400px;line-height:1.1">1+1</span></div></div>
+      <div class="abs sh" style="top:830px"><div class="r"><span class="pfl cream" style="font-size:120px">her şeyde</span></div></div>
+      <div class="abs sh" style="top:1010px"><div class="r"><span class="frame">ŞİŞELER DAHİL</span></div></div>
+      <div id="bottleL" style="position:absolute;left:240px;top:1245px;width:170px;height:595px;transform-origin:50% 100%;filter:drop-shadow(0 20px 26px rgba(0,0,0,.6))"></div>
+      <div id="bottleR" style="position:absolute;left:670px;top:1245px;width:170px;height:595px;transform-origin:50% 100%;filter:drop-shadow(0 20px 26px rgba(0,0,0,.6))"></div>
+    </div>
+
+    <!-- S2 CUMA -->
+    <div class="scene" id="s2">
+      <div class="polaroid" id="p1" style="left:95px;top:330px"><div class="in" id="p1in"></div><div class="cap">liverpool</div></div>
+      <div class="polaroid" id="p3" style="left:695px;top:320px"><div class="in" id="p3in"></div><div class="cap">şişeler</div></div>
+      <div class="polaroid" id="p2" style="left:395px;top:275px"><div class="in" id="p2in"></div><div class="cap">eğlence</div></div>
+      <div class="abs sh" style="top:930px"><div class="eb r"><span class="l"></span><span class="t">CUMA</span><span class="l r"></span></div></div>
+      <div class="abs sh" style="top:1000px">
+        <div class="r"><span class="pf gold" style="font-size:215px">Emir</span></div>
+        <div class="r" style="margin-top:-20px"><span class="pf gold" style="font-size:215px">Luca</span></div>
+      </div>
+      <div class="abs sh" style="top:1475px"><div class="r caps" style="font-size:42px;letter-spacing:22px;padding-left:22px;color:#fbf0dc">SAHNE ALIYOR</div></div>
+    </div>
+
+    <!-- S3 CUMARTESİ -->
+    <div class="scene" id="s3">
+      <div class="abs sh" style="top:320px"><div class="eb r"><span class="l"></span><span class="t">CUMARTESİ</span><span class="l r"></span></div></div>
+      <div id="halo" style="position:absolute;left:350px;top:415px;width:380px;height:62px;border-radius:50%;border:4px solid #fbe3a8;box-shadow:0 0 24px rgba(255,214,120,.9),0 0 60px rgba(255,180,60,.6),inset 0 0 16px rgba(255,214,120,.8)"></div>
+      <div class="abs sh" style="top:450px"><div class="r"><span class="pf gold" style="font-size:220px">Kutsal</span></div></div>
+      <div class="abs sh" style="top:700px"><div class="r"><span class="pfl cream" style="font-size:150px">Cumartesi</span></div></div>
+      <div class="abs sh" style="top:925px"><div class="r caps" style="font-size:36px;letter-spacing:18px;padding-left:18px">EĞLENCE GECESİ</div></div>
+      <div class="abs sh" style="top:1060px">
+        <div class="r"><span class="pf cream" style="font-size:150px">Eğlence</span></div>
+        <div class="r"><span class="pf gold" style="font-size:150px">dibine kadar</span></div>
+      </div>
+    </div>
+
+    <!-- S4 PAZAR -->
+    <div class="scene" id="s4">
+      <div class="abs sh" style="top:320px"><div class="eb r"><span class="l"></span><span class="t">PAZAR</span><span class="l r"></span></div></div>
+      <div class="abs sh" style="top:390px">
+        <div class="r"><span class="pf cream" style="font-size:220px">Öğrenci</span></div>
+        <div class="r"><span class="pf gold" style="font-size:220px">Gecesi</span></div>
+      </div>
+      <div id="ticket" style="position:absolute;left:115px;top:1000px;width:850px;height:340px"></div>
+      <div id="seal" style="left:745px;top:1230px">
+        <div style="font-family:Montserrat;font-weight:600;font-size:17px;letter-spacing:6px;padding-left:6px">GİRİŞ</div>
+        <div style="font-family:'Playfair Display';font-style:italic;font-weight:900;font-size:40px;line-height:1.1">Ücretsiz</div>
+        <div style="font-size:16px;letter-spacing:6px;margin-top:2px">★ ★ ★</div>
+      </div>
+    </div>
+
+    <!-- S5 FINAL -->
+    <div class="scene" id="s5">
+      <div class="abs" id="s5logo" style="top:150px"></div>
+      <div class="abs sh" style="top:470px"><div class="eb r" id="s5eb"><span class="l"></span><span class="t">HAFTALIK PROGRAM</span><span class="l r"></span></div></div>
+      <div id="rows"></div>
+    </div>
+  </div>
+  <div id="sweep"><div class="band" id="band"></div></div>
+  <canvas id="fx" width="1080" height="1920"></canvas>
+  <div id="vig"></div>
+  <div id="mini" style="position:absolute;left:0;right:0;top:100px;text-align:center"></div>
+</div><img id="signimg"><div style="display:none">
+</div>
+
+<script>
+const $=id=>document.getElementById(id);
+const clamp=(x,a=0,b=1)=>Math.max(a,Math.min(b,x));
+const P=(t,a,b)=>clamp((t-a)/(b-a));
+const eOut=x=>1-Math.pow(1-x,3);
+const eIn=x=>x*x*x;
+const eQuint=x=>1-Math.pow(1-x,5);
+const eIO=x=>x<.5?4*x*x*x:1-Math.pow(-2*x+2,3)/2;
+const lerp=(a,b,k)=>a+(b-a)*k;
+function rng(seed){return()=>{seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function tf(el,s){el.style.transform=s}
+function op(el,o){el.style.opacity=o}
+function show(id,on){$(id).style.display=on?'block':'none'}
+
+function logoSVG(id,w){
+  const W=760,H=330,r=56,inset=24;
+  return `<svg width="${w}" viewBox="0 0 ${W} ${H}" style="overflow:visible">
+  <defs>
+    <linearGradient id="lg${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7a1204"/><stop offset="1" stop-color="#2a0300"/></linearGradient>
+    <linearGradient id="tg${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff3cf"/><stop offset=".5" stop-color="#f6cf86"/><stop offset="1" stop-color="#d79a45"/></linearGradient>
+    <filter id="gl${id}" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+    <filter id="tsh${id}"><feDropShadow dx="0" dy="5" stdDeviation="2" flood-color="#2a0300" flood-opacity=".9"/></filter>
+  </defs>
+  <rect x="4" y="4" width="${W-8}" height="${H-8}" rx="${r}" fill="url(#lg${id})" stroke="#ff5a2a" stroke-width="6" style="filter:drop-shadow(0 0 22px rgba(255,70,20,.8))"/>
+  <rect id="bA${id}" x="${inset}" y="${inset}" width="${W-2*inset}" height="${H-2*inset}" rx="${r-18}" fill="none" stroke="#fff0c8" stroke-width="11" stroke-linecap="round" stroke-dasharray="0 28" filter="url(#gl${id})"/>
+  <rect id="bB${id}" x="${inset}" y="${inset}" width="${W-2*inset}" height="${H-2*inset}" rx="${r-18}" fill="none" stroke="#ff7a3a" stroke-width="11" stroke-linecap="round" stroke-dasharray="0 28" stroke-dashoffset="14" filter="url(#gl${id})"/>
+  <g filter="url(#tsh${id})" font-family="Playfair Display" font-style="italic" font-weight="900" text-anchor="middle" fill="url(#tg${id})">
+    <text x="${W/2}" y="152" font-size="112">Liverpool</text>
+    <text x="${W/2}" y="268" font-size="112">Concert</text>
+  </g></svg>`;
+}
+function logoChase(id,t){
+  const a=$('bA'+id),b=$('bB'+id); if(!a)return;const k=.5+.5*Math.sin(t*3.2);
+  a.setAttribute('opacity',.45+.55*k); b.setAttribute('opacity',.45+.55*(1-k));
+}
+
+function bottle(id){
+  const O='M43 0H77V10H75V120C75 165 116 180 116 235V404Q116 416 104 416H16Q4 416 4 404V235C4 180 45 165 45 120V10H43Z';
+  return `<svg width="170" height="595" viewBox="0 0 120 420" style="overflow:visible">
+  <defs>
+    <clipPath id="cp${id}"><path d="${O}"/></clipPath>
+    <linearGradient id="gl${id}" x1="0" x2="1">
+      <stop offset="0" stop-color="#010603"/><stop offset=".12" stop-color="#08200e"/><stop offset=".26" stop-color="#1c5228"/>
+      <stop offset=".34" stop-color="#2c6d38"/><stop offset=".46" stop-color="#0f3a19"/><stop offset=".7" stop-color="#05170a"/>
+      <stop offset=".86" stop-color="#0e321a"/><stop offset="1" stop-color="#010402"/></linearGradient>
+    <linearGradient id="cy${id}" x1="0" x2="1"><stop offset="0" stop-color="#000" stop-opacity=".65"/><stop offset=".22" stop-color="#000" stop-opacity="0"/><stop offset=".78" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".7"/></linearGradient>
+    <linearGradient id="rim${id}" x1="0" x2="1"><stop offset="0" stop-color="#ff5a3a" stop-opacity=".9"/><stop offset=".15" stop-color="#ff5a3a" stop-opacity="0"/><stop offset=".85" stop-color="#ff5a3a" stop-opacity="0"/><stop offset="1" stop-color="#ff7a4a" stop-opacity=".9"/></linearGradient>
+    <linearGradient id="fo${id}" x1="0" x2="1">
+      <stop offset="0" stop-color="#4a2a00"/><stop offset=".18" stop-color="#b07818"/><stop offset=".32" stop-color="#ffe7a0"/><stop offset=".42" stop-color="#d9a640"/>
+      <stop offset=".6" stop-color="#8a5a10"/><stop offset=".8" stop-color="#c89436"/><stop offset="1" stop-color="#3a2000"/></linearGradient>
+    <linearGradient id="lb${id}" x1="0" x2="1">
+      <stop offset="0" stop-color="#4a3e28"/><stop offset=".15" stop-color="#b9a983"/><stop offset=".32" stop-color="#f6eedb"/><stop offset=".42" stop-color="#fffaf0"/>
+      <stop offset=".7" stop-color="#d6c8a4"/><stop offset=".9" stop-color="#7a6a4a"/><stop offset="1" stop-color="#3a3020"/></linearGradient>
+    <linearGradient id="hv${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".15" stop-color="#fff" stop-opacity=".85"/><stop offset=".8" stop-color="#fff" stop-opacity=".55"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+    <filter id="sb${id}"><feGaussianBlur stdDeviation="1.6"/></filter>
+    <filter id="sb2${id}"><feGaussianBlur stdDeviation="4"/></filter>
+  </defs>
+  <ellipse cx="60" cy="418" rx="62" ry="7" fill="#000" opacity=".45" filter="url(#sb2${id})"/>
+  <path d="${O}" fill="url(#gl${id})"/>
+  <g clip-path="url(#cp${id})">
+    <!-- body label -->
+    <path d="M0 252Q60 264 120 252V352Q60 364 0 352Z" fill="url(#lb${id})"/>
+    <path d="M0 256Q60 268 120 256" stroke="#b8862a" stroke-width="1.6" fill="none"/>
+    <path d="M0 348Q60 360 120 348" stroke="#b8862a" stroke-width="1.6" fill="none"/>
+    <text x="60" y="293" text-anchor="middle" font-family="Playfair Display" font-style="italic" font-weight="900" font-size="19" fill="#5a1a06">Liverpool</text>
+    <text x="60" y="307" text-anchor="middle" font-family="Montserrat" font-weight="800" font-size="6.5" letter-spacing="3" fill="#7a3a10">CONCERT · CUVÉE</text>
+    <text x="60" y="342" text-anchor="middle" font-family="Playfair Display" font-style="italic" font-weight="900" font-size="30" fill="#a8680a">1+1</text>
+    <!-- foil -->
+    <path d="M43 0H77V10H75V120C75 136 80 146 86 153L80 160L73 151L66 162L60 152L54 162L47 151L40 160L34 153C40 146 45 136 45 120V10H43Z" fill="url(#fo${id})"/>
+    <g stroke="#3a2000" stroke-opacity=".35" stroke-width=".7" fill="none">
+      <path d="M47 20l4 18-2 22 3 25"/><path d="M70 14l-3 30 2 20-1 30"/><path d="M58 40l2 16-1 24"/><path d="M50 120l-4 26"/><path d="M71 122l5 22"/></g>
+    <g stroke="#fff6d0" stroke-opacity=".45" stroke-width=".6" fill="none"><path d="M54 8l1 40-1 30"/><path d="M63 60l1 30"/></g>
+    <!-- neck collar -->
+    <rect x="44" y="98" width="32" height="20" fill="#7a0d05"/>
+    <rect x="44" y="98" width="32" height="2" fill="#e8b54a"/><rect x="44" y="116" width="32" height="2" fill="#e8b54a"/>
+    <text x="60" y="112" text-anchor="middle" font-family="Playfair Display" font-style="italic" font-weight="900" font-size="9" fill="#f2cf7a">LC</text>
+    <!-- cylinder shading over everything -->
+    <rect x="0" y="0" width="120" height="420" fill="url(#cy${id})"/>
+    <!-- speculars -->
+    <path d="M16 245V398" stroke="url(#hv${id})" stroke-width="5" stroke-linecap="round" filter="url(#sb${id})"/>
+    <path d="M21 238C26 196 47 176 51 140" stroke="#fff" stroke-opacity=".55" stroke-width="3" fill="none" stroke-linecap="round" filter="url(#sb${id})"/>
+    <path d="M24 250V396" stroke="#fff" stroke-opacity=".25" stroke-width="1.2"/>
+    <rect x="92" y="240" width="9" height="160" fill="#fff" opacity=".13" filter="url(#sb2${id})"/>
+    <path d="M49 12V96" stroke="#fff" stroke-opacity=".7" stroke-width="2" filter="url(#sb${id})"/>
+  </g>
+  <path d="${O}" fill="none" stroke="url(#rim${id})" stroke-width="1.4" stroke-opacity=".6"/>
+  </svg><div class="tip" style="position:absolute;left:85px;top:2px;width:1px;height:1px"></div>`;
+}
+
+const cv=$('fx'),cx=cv.getContext('2d');
+const R=rng(7);
+const BOKEH=[...Array(38)].map(()=>({x:R()*1080,y:R()*1920,r:20+R()*70,s:20+R()*60,a:.08+R()*.18,ph:R()*6.28,h:R()}));
+const SNOW=[...Array(140)].map(()=>({x:R()*1080,y:R()*1920,r:1.5+R()*4,s:60+R()*160,dx:(R()-.5)*40,ph:R()*6.28}));
+function drawFX(t,boost){
+  cx.clearRect(0,0,1080,1920);
+  cx.globalCompositeOperation='lighter';
+  for(const b of BOKEH){
+    const y=((b.y-t*b.s)%2100+2100)%2100-90, x=b.x+Math.sin(t*.6+b.ph)*40;
+    const g=cx.createRadialGradient(x,y,0,x,y,b.r);
+    const c=b.h<.5?'255,180,90':'255,90,40';
+    g.addColorStop(0,`rgba(${c},${b.a*(1+boost)})`);g.addColorStop(.7,`rgba(${c},${b.a*.6})`);g.addColorStop(1,`rgba(${c},0)`);
+    cx.fillStyle=g;cx.beginPath();cx.arc(x,y,b.r,0,7);cx.fill();
+  }
+  for(const s of SNOW){
+    const y=((s.y+t*s.s)%1960+1960)%1960-20, x=s.x+Math.sin(t*1.3+s.ph)*14+s.dx*t*.2;
+    const tw=.55+.45*Math.sin(t*5+s.ph);
+    cx.fillStyle=`rgba(255,245,230,${.75*tw})`;cx.beginPath();cx.arc(((x%1080)+1080)%1080,y,s.r,0,7);cx.fill();
+  }
+  cx.globalCompositeOperation='source-over';
+}
+function sparkler(el,lt,seed){
+  if(lt<0)return;const rc=el.getBoundingClientRect();const x0=rc.left,y0=rc.top;
+  const ign=clamp(lt/.25);
+  cx.globalCompositeOperation='lighter';
+  const fl=.75+.25*Math.sin(lt*53+seed)*Math.sin(lt*31);
+  let g=cx.createRadialGradient(x0,y0,0,x0,y0,150*ign);
+  g.addColorStop(0,`rgba(255,250,235,${.95*fl})`);g.addColorStop(.12,`rgba(255,220,150,${.6*fl})`);g.addColorStop(.45,`rgba(255,140,60,${.18*fl})`);g.addColorStop(1,'rgba(255,90,30,0)');
+  cx.fillStyle=g;cx.beginPath();cx.arc(x0,y0,150*ign+1,0,7);cx.fill();
+  const rate=220;
+  for(let k=Math.max(0,Math.floor((lt-.8)*rate));k<=Math.floor(lt*rate);k++){
+    const tb=k/rate,age=lt-tb;const r=rng(seed*100003+k);
+    const life=.35+r()*.45;if(age>life||age<0)continue;
+    const ang=-Math.PI/2+(r()-.5)*2.4,sp=(260+r()*620)*ign;
+    const vx=Math.cos(ang)*sp,vy=Math.sin(ang)*sp;
+    const pos=a=>[x0+vx*a,y0+vy*a+620*a*a];
+    const [x,y]=pos(age),[px,py]=pos(Math.max(0,age-.035));
+    const a=(1-age/life);
+    cx.strokeStyle=`rgba(255,${200+Math.floor(r()*55)},${120+Math.floor(r()*100)},${a})`;cx.lineWidth=1.2+r()*2.2;cx.lineCap='round';
+    cx.beginPath();cx.moveTo(px,py);cx.lineTo(x,y);cx.stroke();
+    if(r()<.15&&age>life*.6){cx.fillStyle=`rgba(255,255,230,${a})`;cx.beginPath();cx.arc(x,y,2.5,0,7);cx.fill()}
+  }
+  cx.globalCompositeOperation='source-over';
+}
+
+
+$('s0logo').innerHTML=logoSVG('L0',860);
+$('s5logo').innerHTML=logoSVG('L5',600);
+$('mini').innerHTML=logoSVG('LM',260);
+$('bottleL').innerHTML=bottle('L');$('bottleR').innerHTML=bottle('R');
+[['p1in','pol_sun'],['p2in','pol_blonde'],['p3in','pol_bottle']].forEach(([id,f])=>{$(id).style.background=`url(foot/${f}.jpg) center/cover`;});
+
+$('ticket').innerHTML=`<svg width="850" height="340" viewBox="0 0 850 340" style="overflow:visible;filter:drop-shadow(0 26px 40px rgba(0,0,0,.55))">
+  <defs>
+   <linearGradient id="tkb" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5e0f0b"/><stop offset="1" stop-color="#260303"/></linearGradient>
+   <linearGradient id="tkg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff7e2"/><stop offset=".35" stop-color="#f8e0a6"/><stop offset=".7" stop-color="#e4b867"/><stop offset="1" stop-color="#b9843a"/></linearGradient>
+  </defs>
+  <path d="M22 0H586A24 24 0 0 0 634 0H828Q850 0 850 22V318Q850 340 828 340H634A24 24 0 0 0 586 340H22Q0 340 0 318V22Q0 0 22 0Z" fill="url(#tkb)"/>
+  <rect x="18" y="18" width="556" height="304" rx="8" fill="none" stroke="#e6c27a" stroke-opacity=".6" stroke-width="1.5"/>
+  <rect x="646" y="18" width="186" height="304" rx="8" fill="none" stroke="#e6c27a" stroke-opacity=".6" stroke-width="1.5"/>
+  <line x1="610" y1="36" x2="610" y2="304" stroke="#e6c27a" stroke-opacity=".7" stroke-width="2" stroke-dasharray="3 9" stroke-linecap="round"/>
+  <text x="296" y="100" text-anchor="middle" font-family="Montserrat" font-weight="500" font-size="26" letter-spacing="12" fill="#f1d79e">ÖĞRENCİLERE</text>
+  <text x="296" y="250" text-anchor="middle" font-family="Playfair Display" font-style="italic" font-weight="900" font-size="150" fill="url(#tkg)">Giriş</text>
+  <text x="739" y="120" text-anchor="middle" font-family="Montserrat" font-weight="500" font-size="20" letter-spacing="8" fill="#f1d79e">PAZAR</text>
+  <text x="739" y="215" text-anchor="middle" font-family="Playfair Display" font-style="italic" font-weight="900" font-size="78" fill="#fbf0dc">0 ₺</text>
+</svg>`;
+
+const ROWS=[
+  ['Pazartesi','Kapalı',1],
+  ['Salı','Kapalı',1],
+  ['Çarşamba','1+1 HER ŞEYDE<small>ŞİŞELER DAHİL</small>',0],
+  ['Perşembe','Kapalı',1],
+  ['Cuma','EMİR LUCA<small>SAHNE ALIYOR</small>',0],
+  ['Cumartesi','KUTSAL CUMARTESİ<small>EĞLENCE DİBİNE KADAR</small>',0],
+  ['Pazar','ÖĞRENCİ GECESİ<small>GİRİŞLER ÜCRETSİZ</small>',0],
+];
+$('rows').innerHTML=ROWS.map((r,i)=>`<div class="row ${r[2]?'off':''}" id="r${i}" style="top:${560+i*134}px"><div class="d"><span class="gold">${r[0]}</span></div><div class="x">${r[1]}</div></div>`).join('');
+
+// ---------- timeline (identical to v4) ----------
+const SEG=[{g:0,len:3},{f:'i1',parts:[['crowd',0,27],['sun',0,10]]},{f:'i2',parts:[['bottle',0,41]]},{g:1,len:4.2},
+ {f:'i3',parts:[['dance',0,38]]},{g:2,len:4.8},{f:'i4',parts:[['conf',0,18],['leo',0,9],['blonde',0,18]]},{g:3,len:4.6},
+ {f:'i5',parts:[['curly',0,25]]},{g:4,len:4.2},{f:'i6',parts:[['crowd',4,10],['conf',4,10],['blonde',2,8],['leo',0,6],['bottle',22,28],['sun',2,8]]},{g:5,len:7}];
+let acc=0;for(const s of SEG){if(s.f){s.frames=[];for(const [c,a,b] of s.parts){for(let i=a;i<b;i++)s.frames.push(`foot/${c}/${String(i+1).padStart(3,'0')}.jpg`)}s.len=s.frames.length/30}s.start=acc;acc+=s.len}
+const DUR=acc;
+const BOUNDS=SEG.slice(1).map(s=>s.start);
+const FLIPS=[SEG[4].start,SEG[6].start,SEG[8].start,SEG[10].start];
+const near=(t,b)=>Math.abs(t-b)<.6;
+const FA=.25,FB=.2; // card turn time, sign spin half-time
+const INTRO=1.6;
+
+// elegant reveal: rise + blur-to-sharp + fade, no overshoot
+function reveal(el,lt,start,dur=.8,dist=46){
+  const p=eQuint(P(lt,start,start+dur));
+  op(el,P(lt,start,start+dur*.6));
+  tf(el,`translateY(${(1-p)*dist}px)`);
+  el.style.filter=p<.999?`blur(${(1-p)*14}px)`:'none';
+}
+function shine(root,lt,start){root.querySelectorAll('.gold').forEach((g,i)=>g.style.setProperty('--sh',lerp(-30,135,eIO(P(lt,start+i*.15,start+i*.15+1.3)))+'%'))}
+function ebAnim(eb,lt,start){const p=eQuint(P(lt,start,start+.9));eb.querySelectorAll('.l').forEach(l=>l.style.width=(110*p)+'px');
+  const t=eb.querySelector('.t');op(t,P(lt,start,start+.5));t.style.letterSpacing=lerp(30,16,p)+'px';}
+// scene-wide reveal: every .r in order
+function sceneReveal(sc,lt,t0=.1,step=.16){
+  const items=[...sc.querySelectorAll('.r')];
+  items.forEach((el,i)=>{const s=t0+i*step;if(el.classList.contains('eb'))ebAnim(el,lt,s);else reveal(el,lt,s)});
+  shine(sc,lt,t0+items.length*step+.2);
+}
+
+async function render(t){
+  const seg=SEG.find(s=>t>=s.start&&t<s.start+s.len)||SEG[SEG.length-1];const SS=seg.start;let lt=t-SS;
+  const sc=seg.f?-1:seg.g;
+
+  {const bi=$('bgimg');const src=`bgv/${String(Math.min(1056,Math.floor(t*30+1e-6)+1)).padStart(4,'0')}.jpg`;if(bi.getAttribute('src')!==src){bi.setAttribute('src',src);try{await bi.decode()}catch(e){}}}
+  tf($('refl'),`translate(${Math.sin(t*.35)*120}px,${Math.cos(t*.27)*60}px)`);
+  tf($('leak1'),`translate(${-300+Math.sin(t*.4)*300}px,${-200+Math.cos(t*.3)*260}px)`);
+  tf($('leak2'),`translate(${400+Math.cos(t*.33)*260}px,${1000+Math.sin(t*.27)*260}px)`);
+
+  // ---- transitions: soft dissolve through the glass + gold light sweep ----
+  const fin=eOut(P(lt,0,.45)), fout=eIO(P(lt,seg.len-.32,seg.len));
+  const isLast=seg===SEG[SEG.length-1], isFirst=seg===SEG[0];
+  const flipIn=FLIPS.some(b=>Math.abs(SS-b)<.01), flipOut=FLIPS.some(b=>Math.abs(SS+seg.len-b)<.01);
+  const vin=(isFirst||flipIn)?1:fin, vout=(isLast||flipOut)?0:fout;
+  const st=$('stage');
+  op(st,Math.min(vin,1-vout));
+  tf(st,`scale(${lerp(1.035,1,vin)*lerp(1,.985,vout)})`);
+  const bl=(1-vin)*10+vout*10;st.style.filter=bl>.05?`blur(${bl}px)`:'none';
+  // sweep band across each boundary
+  let sw=-1;for(const b of BOUNDS){if(FLIPS.includes(b))continue;const p=(t-(b-.42))/.84;if(p>=0&&p<=1)sw=p}
+  const band=$('band');
+  if(sw>=0){op(band,Math.sin(sw*Math.PI));tf(band,`translateX(${lerp(-700,1300,eIO(sw))}px) rotate(18deg)`)}else op(band,0);
+  // ---- 3D sign page-turn ----
+  const root=$('root'),si=$('signimg'),ri=$('rinimg');let rot=0,scl=1,cardOn=true,sf=-1;
+  for(const b of FLIPS){if(t>=b-FB-FA&&t<b-FB){const p=eIn(P(t,b-FB-FA,b-FB));rot=90*p;scl=lerp(1,.82,eOut(P(t,b-FB-FA,b-FB)))}
+    else if(t>=b-FB&&t<b+FB){cardOn=false;sf=Math.min(12,Math.floor(P(t,b-FB,b+FB)*13))}
+    else if(t>=b+FB&&t<b+FB+FA){const p=eOut(P(t,b+FB,b+FB+FA));rot=-90*(1-p);scl=lerp(.82,1,eIn(P(t,b+FB,b+FB+FA)))}}
+  if(t<INTRO){cardOn=false;const src=`../three/rin/${String(Math.min(48,Math.floor(t*30+1e-6)+1)).padStart(4,'0')}.jpg`;
+    ri.style.display='block';if(ri.getAttribute('src')!==src){ri.setAttribute('src',src);try{await ri.decode()}catch(e){}}}
+  else{ri.style.display='none';if(t<INTRO+FA){const p=eOut(P(t,INTRO,INTRO+FA));rot=-90*(1-p);scl=lerp(.82,1,eIn(P(t,INTRO,INTRO+FA)))}}
+  if(sf>=0){const src=`../three/flip/${String(sf+1).padStart(4,'0')}.png`;si.style.display='block';if(si.getAttribute('src')!==src){si.setAttribute('src',src);try{await si.decode()}catch(e){}}}else si.style.display='none';
+  root.style.display=cardOn?'block':'none';
+  tf(root,rot||scl!==1?`rotateY(${rot}deg) scale(${scl})`:'none');
+  root.style.boxShadow=rot?'0 0 0 3px rgba(233,196,125,.55),0 30px 80px rgba(0,0,0,.6)':'none';
+  root.style.opacity=1-P(t,DUR-.4,DUR);
+
+  for(let i=0;i<6;i++)show('s'+i,sc===i);
+  show('foot',!!seg.f);
+
+  if(seg.f){
+    const fi=Math.min(seg.frames.length-1,Math.floor(lt*30+1e-6));
+    const img=$('fimg');const src=seg.frames[fi];if(img.getAttribute('src')!==src){img.setAttribute('src',src);try{await img.decode()}catch(e){}}
+    tf(img,`scale(${1.03+lt*.035})`);
+    document.querySelectorAll('.ov').forEach(o=>o.style.display=o.id==='ov_'+seg.f?'block':'none');
+    const ov=$('ov_'+seg.f);
+    [...ov.querySelectorAll('.r')].forEach((el,i)=>{const s=.05+i*.12;if(el.classList.contains('eb'))ebAnim(el,lt,s);else reveal(el,lt,s,.6,40)});
+    shine(ov,lt,.35);
+  }
+
+  if(sc===0){
+    const l0=lt;lt=lt-INTRO;
+    const lg=$('s0logo');const p=eQuint(P(lt,0,.7));
+    op(lg,P(lt,0,.4));tf(lg,`scale(${lerp(.9,1,p)}) translateY(${Math.sin(lt*1.6)*4}px)`);lg.style.filter=p<.999?`blur(${(1-p)*16}px)`:'none';
+    logoChase('L0',lt);
+    sceneReveal($('s0'),lt,.15,.12);lt=l0;
+  }
+  if(sc===1){
+    sceneReveal($('s1'),lt,.05,.16);
+    const L=$('bottleL'),R=$('bottleR');const up=eQuint(P(lt,1.0,2.0));
+    const cl=P(lt,2.0,2.35),clk=Math.sin(cl*Math.PI);
+    op(L,P(lt,1.0,1.4));op(R,P(lt,1.0,1.4));
+    tf(L,`translate(${lerp(-160,6,up)+clk*10}px,${(1-up)*420}px) rotate(${lerp(-6,18,up)+clk*4}deg)`);
+    tf(R,`translate(${lerp(160,-6,up)-clk*10}px,${(1-up)*420}px) rotate(${lerp(6,-18,up)-clk*4}deg)`);
+    window._spark1=lt-1.7;
+  }
+  if(sc===2){
+    const ps=[['p1',-9],['p3',8],['p2',-2]];
+    ps.forEach(([id,rot],i)=>{const el=$(id);const s=.05+i*.16,p=eQuint(P(lt,s,s+1.0));
+      op(el,P(lt,s,s+.5));tf(el,`translateY(${(1-p)*90+Math.sin(lt*1.1+i)*5}px) rotate(${rot+(1-p)*(i===1?6:-6)+Math.sin(lt*.8+i)*.8}deg) scale(${lerp(1.06,1,p)})`);});
+    sceneReveal($('s2'),lt,.55,.2);
+  }
+  if(sc===3){
+    sceneReveal($('s3'),lt,.05,.2);
+    const h=$('halo');const p=eQuint(P(lt,.35,1.4));op(h,P(lt,.35,.9)*(.85+.15*Math.sin(lt*3)));
+    tf(h,`translateY(${(1-p)*-30+Math.sin(lt*1.8)*5}px) scaleX(${lerp(.6,1,p)})`);
+  }
+  if(sc===4){
+    sceneReveal($('s4'),lt,.05,.2);
+    const tk=$('ticket');const p=eQuint(P(lt,.7,1.7));op(tk,P(lt,.7,1.2));tf(tk,`translateY(${(1-p)*70}px) rotate(${lerp(-2.5,-1.5,p)}deg)`);tk.style.filter=p<.999?`blur(${(1-p)*12}px)`:'none';
+    const se=$('seal');const q=eQuint(P(lt,1.5,2.3));op(se,P(lt,1.5,1.9));tf(se,`scale(${lerp(1.25,1,q)}) rotate(${lerp(-25,-10,q)}deg)`);se.style.filter=q<.999?`blur(${(1-q)*8}px)`:'none';
+  }
+  if(sc===5){
+    const lg=$('s5logo');const p=eQuint(P(lt,.05,1.1));op(lg,P(lt,.05,.6));tf(lg,`scale(${lerp(.92,1,p)})`);lg.style.filter=p<.999?`blur(${(1-p)*14}px)`:'none';
+    logoChase('L5',lt);
+    ebAnim($('s5eb'),lt,.45);
+    ROWS.forEach((r,i)=>{reveal($('r'+i),lt,.7+i*.13,.8,30)});
+    shine($('rows'),lt,2.0);
+  }
+
+  {const a=SEG[1].start,b=SEG[SEG.length-1].start;const m=$('mini');
+   const v=Math.min(P(t,a-.4,a),1-P(t,b,b+.4));op(m,v);logoChase('LM',t);m.style.filter='drop-shadow(0 6px 14px rgba(0,0,0,.5))';}
+  drawFX(t,0);
+  if(sc===1)document.querySelectorAll('#s1 .tip').forEach((e,i)=>sparkler(e,window._spark1,5+i));
+}
+window.render=render;window.DUR=DUR;
+</script>
+</body>
+</html>
