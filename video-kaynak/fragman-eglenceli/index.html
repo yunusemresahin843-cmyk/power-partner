@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="tr"><head><meta charset="utf-8">
+<link rel="stylesheet" href="../fonts/node_modules/@fontsource/anton/400.css">
+<link rel="stylesheet" href="../fonts/node_modules/@fontsource/montserrat/500.css">
+<link rel="stylesheet" href="../fonts/node_modules/@fontsource/montserrat/700.css">
+<link rel="stylesheet" href="../fonts/node_modules/@fontsource/playfair-display/900-italic.css">
+<script src="cuts.js"></script>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{width:1080px;height:1920px;background:#000;overflow:hidden}
+#stage{position:absolute;inset:0;overflow:hidden;background:#000}
+#bgwrap{position:absolute;inset:0;overflow:hidden}
+#bg{position:absolute;left:0;top:0;width:1080px;height:1920px;object-fit:cover;transform-origin:540px 900px}
+#leak{position:absolute;left:-260px;top:260px;width:1600px;height:1600px;border-radius:50%;mix-blend-mode:screen;opacity:0;
+  background:radial-gradient(circle at 50% 50%,rgba(255,170,90,.95),rgba(255,70,80,.55) 32%,rgba(120,20,60,0) 68%)}
+#shadeT{position:absolute;left:0;right:0;top:0;height:430px;background:linear-gradient(to bottom,rgba(0,0,0,.62),rgba(0,0,0,0))}
+#shadeB{position:absolute;left:0;right:0;bottom:0;height:1180px;background:linear-gradient(to bottom,rgba(0,0,0,0),rgba(0,0,0,.66) 40%,rgba(0,0,0,.88) 78%,rgba(0,0,0,.9))}
+#vig{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 45%,rgba(0,0,0,0) 58%,rgba(0,0,0,.5) 100%)}
+#flash{position:absolute;inset:0;background:#fff;opacity:0}
+#wm{position:absolute;left:0;right:0;top:150px;text-align:center;font-family:'Playfair Display';font-style:italic;font-weight:900;font-size:58px;line-height:1;color:#f6dca3;text-shadow:0 3px 16px rgba(0,0,0,.75)}
+#wm small{display:block;font-family:'Montserrat';font-style:normal;font-weight:700;font-size:21px;letter-spacing:14px;padding-left:14px;color:rgba(255,255,255,.88);margin-top:12px}
+#card{position:absolute;left:0;right:0;bottom:290px;display:flex;flex-direction:column;align-items:center;text-align:center}
+.tag{font-family:'Montserrat';font-weight:700;color:#fff;background:#e8231c;font-size:46px;line-height:1.15;letter-spacing:10px;padding:12px 24px 12px 34px;border-radius:10px;margin-bottom:30px;box-shadow:0 10px 34px rgba(232,35,28,.42)}
+.m{overflow:hidden;padding:.16em .35em .14em;margin:-.16em 0 -.14em}
+.i{display:block;white-space:nowrap}
+.big{font-family:'Anton';color:#fff;line-height:1.05;letter-spacing:3px;text-shadow:0 6px 22px rgba(0,0,0,.55)}
+.gold{color:#ffc93c}
+.logo{font-family:'Playfair Display';font-style:italic;font-weight:900;color:#f6dca3;line-height:1.02;text-shadow:0 6px 22px rgba(0,0,0,.55)}
+.sub{font-family:'Montserrat';font-weight:700;color:#ffd36b;letter-spacing:9px;line-height:1.2;text-shadow:0 4px 16px rgba(0,0,0,.85)}
+.days{font-family:'Montserrat';font-weight:700;color:#f6dca3;letter-spacing:4px;line-height:1.2;text-shadow:0 3px 12px rgba(0,0,0,.85)}
+.closed{font-family:'Montserrat';font-weight:500;color:rgba(255,255,255,.74);letter-spacing:5px;line-height:1.2}
+</style></head><body>
+<div id="stage">
+  <div id="bgwrap"><img id="bg"></div>
+  <div id="leak"></div>
+  <div id="shadeT"></div><div id="shadeB"></div><div id="vig"></div>
+  <div id="wm">Liverpool Concert<small>SAMSUN</small></div>
+  <div id="card"></div>
+  <div id="flash"></div>
+</div>
+<script>
+const $=id=>document.getElementById(id);
+const P=(t,a,b)=>Math.min(1,Math.max(0,(t-a)/(b-a)));
+const lerp=(a,b,k)=>a+(b-a)*k;
+const eOut=x=>1-Math.pow(1-x,4), eIn=x=>x*x*x;
+const eBack=x=>{const c1=1.70158,c3=c1+1;return 1+c3*Math.pow(x-1,3)+c1*Math.pow(x-1,2)};
+const pad=(n,w=3)=>String(n).padStart(w,'0');
+
+// ---------------------------------------------------------------- timeline (120 BPM: beat .5 s, bar 2 s; bars start on odd seconds)
+const BEAT=.5, SPEED=1.75, MAXW=930;
+const CARDS={
+ intro:{tag:'BU HAFTA',lines:[['Liverpool','logo',190],['Concert','logo',190],['NELER VAR?','big',108,22]]},
+ car:  {tag:'ÇARŞAMBA',lines:[['1+1','big gold',330],['HER ŞEYDE','big',150],['ŞİŞELER DAHİL','sub',58,20]]},
+ cuma: {tag:'CUMA',lines:[['EMİR LUCA','big',200],['SAHNE ALIYOR','sub',62,22]]},
+ cmt:  {tag:'CUMARTESİ',lines:[['KUTSAL','big',178],['CUMARTESİ','big',178],['EĞLENCE DİBİNE KADAR','sub',50,20]]},
+ paz:  {tag:'PAZAR',lines:[['ÖĞRENCİ','big',186],['GECESİ','big',186],['GİRİŞLER ÜCRETSİZ','sub',56,20]]},
+ end:  {tag:null,lines:[['SİZLERİ DE','big',158],['BEKLİYORUZ','big',158],['ÇARŞAMBA · CUMA · CUMARTESİ · PAZAR','days',34,34],['PAZARTESİ · SALI · PERŞEMBE KAPALI','closed',27,14]]},
+};
+const BLOCKS=[['intro',3.0],['car',4.0],['cuma',4.0],['cmt',4.0],['paz',4.0],['end',4.0]];
+let T=0;const SEG=[];
+BLOCKS.forEach(([k,d],i)=>{SEG.push({k,a:T,b:T+d,i});T+=d});
+window.DUR=T;window.SEG=SEG;
+
+// ---------------------------------------------------------------- helpers
+async function setImg(el,src){if(el.getAttribute('src')!==src){el.setAttribute('src',src);try{await el.decode()}catch(e){}}}
+let curCard=null,CE=null;
+function buildCard(key){
+  if(curCard===key)return CE;curCard=key;const c=CARDS[key],box=$('card');box.innerHTML='';CE={tag:null,lines:[]};
+  if(c.tag){const t=document.createElement('div');t.className='tag';t.textContent=c.tag;box.appendChild(t);CE.tag=t}
+  c.lines.forEach(([txt,cls,size,mt])=>{
+    const m=document.createElement('div');m.className='m';const i=document.createElement('div');i.className='i '+cls;i.textContent=txt;
+    i.style.fontSize=size+'px';if(mt)m.style.marginTop=`calc(${mt}px - .16em)`;
+    const ls=parseFloat(getComputedStyle(i).letterSpacing)||0;i.style.paddingLeft=ls+'px';
+    m.appendChild(i);box.appendChild(m);
+    const w=i.getBoundingClientRect().width;if(w>MAXW){i.style.fontSize=(size*MAXW/w).toFixed(1)+'px'}
+    CE.lines.push({m,i})});
+  return CE}
+function cardAnim(key,lt,d,opt={}){
+  const c=buildCard(key);const tIn=opt.tIn??.05,step=opt.step??.085,tOut=opt.noOut?1e9:d-.26;
+  if(c.tag){const k=P(lt,tIn,tIn+.24),o=P(lt,tOut,tOut+.16);c.tag.style.opacity=Math.min(1,k*1.6)*(1-o);
+    c.tag.style.transform=`scale(${lerp(.55,1,eBack(k))}) translateY(${-o*26}px)`}
+  c.lines.forEach((L,j)=>{const a=(opt.at?opt.at[j]:tIn+.11+j*step);const k=eOut(P(lt,a,a+.34));const o=eIn(P(lt,tOut+.025*j,tOut+.19+.025*j));
+    L.i.style.transform=`translateY(${((1-k)-o)*115}%)`;L.m.style.overflow=(k<1||o>0)?'hidden':'visible';L.i.style.opacity=k>0?1:0});
+}
+function leakAt(t){ // light leak sweeping across every block change
+  let best=0,dx=0;for(const s of SEG){if(s.a<=0)continue;const u=(t-s.a)/.2;if(Math.abs(u)<1.6){const v=Math.exp(-u*u*1.6);if(v>best){best=v;dx=u*380*((s.i%2)?1:-1)}}}
+  $('leak').style.opacity=(best*.85).toFixed(3);$('leak').style.transform=`translateX(${dx}px)`}
+
+// ---------------------------------------------------------------- blocks
+async function cutsFrame(seg,t){
+  const lt=t-seg.a,d=seg.b-seg.a,L=CUTS[seg.k];
+  const ci=Math.floor(lt/BEAT+1e-6),ltc=lt-ci*BEAT,clip=L[ci%L.length];
+  const f=Math.min(30,1+Math.floor(ltc*30*SPEED+1e-6));
+  await setImg($('bg'),`${clip}/${pad(f)}.jpg`);
+  let s=1.03+.1*Math.exp(-ltc/.075)+.04*ltc,rot=(ci%2?1:-1)*.9*Math.exp(-ltc/.09),blur=0;
+  const te=d-lt;if(te<.1){const k=1-te/.1;s+=.32*k*k;blur=11*k}
+  if(seg.i>0&&lt<.09){const k=1-lt/.09;s+=.32*k*k;blur=Math.max(blur,11*k)}
+  $('bg').style.transform=`scale(${s.toFixed(4)}) rotate(${rot.toFixed(3)}deg)`;$('bg').style.filter='contrast(1.1) saturate(1.18)'+(blur>.2?` blur(${blur.toFixed(1)}px)`:'');
+  let fl=(ci>0)?.13*Math.exp(-ltc/.045):0;if(seg.i>0)fl=Math.max(fl,.62*Math.exp(-lt/.07));
+  $('flash').style.opacity=fl.toFixed(3);
+  $('wm').style.opacity=seg.k==='intro'?0:(.95*P(lt,.15,.45)*(seg.i===4?1-P(lt,d-.2,d):1));
+  cardAnim(seg.k,lt,d);
+}
+async function endFrame(seg,t){
+  const lt=t-seg.a,d=seg.b-seg.a;
+  const fi=Math.min(105,1+Math.floor(lt*21));
+  await setImg($('bg'),`../blend/rf/out/${String(fi).padStart(4,'0')}.jpg`);
+  let s=1,blur=0;if(lt<.09){const k=1-lt/.09;s+=.32*k*k;blur=11*k}
+  const pulse=lt<2?.16*Math.exp(-((lt%BEAT))/.09):0;
+  $('bg').style.transform=`translateY(-180px) scale(${s.toFixed(4)})`;
+  $('bg').style.filter=`brightness(${(1+pulse).toFixed(3)})`+(blur>.2?` blur(${blur.toFixed(1)}px)`:'');
+  $('wm').style.opacity=0;
+  let fl=.7*Math.exp(-lt/.08);if(lt>=2)fl=Math.max(fl,.45*Math.exp(-(lt-2)/.1));$('flash').style.opacity=fl.toFixed(3);
+  cardAnim('end',lt,d,{noOut:true,at:[.22,.32,.95,1.2]});
+  $('stage').style.opacity=1-P(lt,d-.38,d-.02);
+}
+window.render=async function(t){
+  $('stage').style.opacity=1;
+  const seg=SEG.find(s=>t>=s.a-1e-9&&t<s.b)||SEG[SEG.length-1];
+  if(seg.k==='end')await endFrame(seg,t);else await cutsFrame(seg,t);
+  leakAt(t);
+};
+</script></body></html>
