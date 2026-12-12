@@ -616,8 +616,10 @@ if A.blend: bpy.ops.wm.save_as_mainfile(filepath=A.blend)
 os.makedirs(A.out, exist_ok=True)
 frames = list(range(1, NF + 1))
 if A.frames:
-    a_, b_ = A.frames.split('-') if '-' in A.frames else (A.frames, A.frames)
-    frames = list(range(int(a_), int(b_) + 1))
+    if ',' in A.frames: frames = [int(x) for x in A.frames.split(',') if x]
+    else:
+        a_, b_ = A.frames.split('-') if '-' in A.frames else (A.frames, A.frames)
+        frames = list(range(int(a_), int(b_) + 1))
 for fr in frames:
     t0 = time.time(); SC.frame_set(fr)
     SC.render.filepath = os.path.join(A.out, '%04d.png' % fr)
