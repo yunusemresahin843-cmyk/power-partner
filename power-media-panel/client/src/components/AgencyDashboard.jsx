@@ -47,7 +47,7 @@ export default function AgencyDashboard({ me, staff, onNavigate }) {
           <DarkStat label="Gereken tempo" value={goal.remaining ? `${goal.perWeekNeeded} / hafta` : '—'} />
           <DarkStat label="Bu hafta imzalanan" value={goal.thisWeek} />
           <DarkStat label="Bu ay imzalanan" value={goal.thisMonth} />
-          <DarkStat label="Aylık gelir (aktif)" value={money(goal.monthlyRevenue)} icon={Wallet} />
+          <DarkStat label={`Aylık gelir · ${goal.active} işletme × ${money(goal.feePerClient)}`} value={money(goal.monthlyRevenue)} icon={Wallet} />
         </div>
         {goal.setup > 0 && <button onClick={() => onNavigate('clients')} className="mt-3 text-xs text-amber-300 hover:underline">{goal.setup} yeni sözleşme kurulum bekliyor (paket & ekip ataması) →</button>}
       </div>

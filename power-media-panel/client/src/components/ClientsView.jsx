@@ -186,7 +186,6 @@ export function ClientFormModal({ client, staff, onClose, onSaved }) {
             </select>
           </Field>
           <Field label="Paket adı"><input className={inputCls} value={form.package_name} onChange={set('package_name')} placeholder="Ör. Standart Yıllık" /></Field>
-          <Field label="Aylık ücret (₺)"><input type="number" min="0" className={inputCls} value={form.monthly_fee} onChange={set('monthly_fee')} /></Field>
           <div className="grid grid-cols-2 gap-2">
             <Field label="Başlangıç"><input type="date" className={inputCls} value={form.contract_start || ''} onChange={set('contract_start')} /></Field>
             <Field label="Bitiş"><input type="date" className={inputCls} value={form.contract_end || ''} onChange={set('contract_end')} /></Field>
@@ -278,7 +277,6 @@ function ClientDetailModal({ id, me, staff, onClose, onEdit, onChanged, notify }
 
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
           <KV label="Sözleşme" value={`${fmtDate(c.contract_start, { day: 'numeric', month: 'short', year: '2-digit' })} → ${fmtDate(c.contract_end, { day: 'numeric', month: 'short', year: '2-digit' })}`} />
-          <KV label="Aylık ücret" value={c.monthly_fee ? money(c.monthly_fee) : '—'} />
           <KV label="Paket / hafta" value={`${c.weekly_posts} post · ${c.weekly_reels} reels · ${c.weekly_stories} story`} />
           <KV label="Paylaşım günleri" value={(c.posting_days || []).map(d => WEEKDAYS[d - 1]).join(', ') || '—'} />
           <KV label="Halkla ilişkiler" value={c.pr_name || 'Atanmamış'} warn={!c.pr_name} />

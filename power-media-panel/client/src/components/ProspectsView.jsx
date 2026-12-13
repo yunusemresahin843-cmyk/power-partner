@@ -107,7 +107,6 @@ export default function ProspectsView({ me, staff, goal }) {
                 {r.last_note && <p className="text-xs text-slate-600 mt-2 line-clamp-2">📝 {r.last_note}</p>}
                 <div className="flex items-center justify-between mt-3 pt-3 border-t border-slate-100 text-[11px] text-slate-500">
                   <span className="flex items-center gap-1">{r.assigned_name ? <><Avatar name={r.assigned_name} id={r.assigned_user_id} size="w-5 h-5 text-[8px] rounded-md" />{r.assigned_name}</> : 'Sorumlu yok'}</span>
-                  <span>{r.offer_amount ? `${money(r.offer_amount)}/ay` : ''}</span>
                 </div>
               </button>
             );
@@ -163,7 +162,6 @@ function ProspectFormModal({ prospect, staff, me, onClose, onSaved }) {
           <Field label="Yetkili"><input className={inputCls} value={form.contact_name} onChange={set('contact_name')} /></Field>
           <Field label="Telefon"><input className={inputCls} value={form.phone} onChange={set('phone')} /></Field>
           <Field label="Instagram"><input className={inputCls} value={form.instagram} onChange={set('instagram')} placeholder="@isletme" /></Field>
-          <Field label="Teklif (aylık ₺)"><input type="number" min="0" className={inputCls} value={form.offer_amount} onChange={set('offer_amount')} /></Field>
         </div>
         <div className="rounded-xl border border-indigo-200 bg-indigo-50/40 p-3 space-y-3">
           <p className="text-xs font-semibold text-indigo-800">Randevu (girilirse sorumlunun görev listesine düşer)</p>
@@ -236,7 +234,6 @@ export function ProspectDetailModal({ id, me, staff, notify, onClose, onChanged 
         <div className="grid grid-cols-2 gap-2 text-xs">
           <div className="rounded-lg bg-slate-50 px-2.5 py-1.5"><p className="text-[10px] text-slate-400">Randevu</p><p className="font-semibold text-slate-700">{p.appointment_date ? `${fmtDate(p.appointment_date)}${p.appointment_time ? ` ${p.appointment_time}` : ''} · ${relDay(p.appointment_date, today)}` : '—'}</p></div>
           <div className="rounded-lg bg-slate-50 px-2.5 py-1.5"><p className="text-[10px] text-slate-400">Sorumlu</p><p className="font-semibold text-slate-700">{p.assigned_name || '—'}</p></div>
-          <div className="rounded-lg bg-slate-50 px-2.5 py-1.5"><p className="text-[10px] text-slate-400">Teklif</p><p className="font-semibold text-slate-700">{p.offer_amount ? `${money(p.offer_amount)} / ay` : '—'}</p></div>
           <div className="rounded-lg bg-slate-50 px-2.5 py-1.5"><p className="text-[10px] text-slate-400">Son temas</p><p className="font-semibold text-slate-700">{p.last_contact_at || '—'}</p></div>
         </div>
         {p.notes && <p className="text-xs bg-amber-50 border border-amber-200 text-amber-900 rounded-xl p-3 whitespace-pre-line">📌 {p.notes}</p>}
@@ -271,7 +268,7 @@ export function ProspectDetailModal({ id, me, staff, notify, onClose, onChanged 
       {convertOpen && (
         <ClientFormModal
           staff={staff}
-          client={{ name: p.name, sector: p.sector || '', district: p.district || '', address: p.address || '', contact_name: p.contact_name || '', contact_phone: p.phone || '', instagram: p.instagram || '', monthly_fee: p.offer_amount || '', notes: p.notes || '', source_prospect_id: p.id }}
+          client={{ name: p.name, sector: p.sector || '', district: p.district || '', address: p.address || '', contact_name: p.contact_name || '', contact_phone: p.phone || '', instagram: p.instagram || '', notes: p.notes || '', source_prospect_id: p.id }}
           onClose={() => setConvertOpen(false)}
           onSaved={(msg) => { setConvertOpen(false); notify(msg); refresh(); }}
         />

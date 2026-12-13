@@ -73,6 +73,8 @@ const TASK_TYPES = {
 };
 
 const CLIENT_STATUSES = ['aktif', 'kurulum', 'donduruldu', 'ayrildi'];
+// Tüm müşterilere tek fiyat: işletme başına aylık sabit ücret
+const MONTHLY_FEE_PER_CLIENT = 12500;
 const GOAL_STATUSES = "('aktif','kurulum','donduruldu')";
 
 // Tüm ajans uçlarından önce tabloların hazır olduğundan emin ol
@@ -307,7 +309,7 @@ router.get('/clients', async (req, res) => {
     const clients = await db.all(sql, ...args);
     const stats = await clientStats(clients.map(c => c.id));
     res.json({
-      data: clients.map(c => ({
+      data: clients.map(({ monthly_fee, ...c }) => ({
         ...c,
         posting_days: parsePostingDays(c.posting_days),
         ...(stats[c.id] || { last_visit: null, last_shoot: null, open_tasks: 0, week: { post: 0, reels: 0, story: 0 } })
@@ -345,7 +347,7 @@ router.get('/clients/:id', async (req, res) => {
     ]);
 
     res.json({
-      client: { ...client, posting_days: parsePostingDays(client.posting_days), ...(stats[client.id] || {}) },
+      client: { ...client, monthly_fee: undefined, posting_days: parsePostingDays(client.posting_days), ...(stats[client.id] || {}) },
       tasks: tasks.map(hydrateTask),
       contentLogs: logs
     });
@@ -1147,7 +1149,8 @@ router.get('/dashboard', requireManager, async (req, res) => {
       perWeekNeeded: daysLeft > 0 ? Math.round((remaining / (daysLeft / 7)) * 10) / 10 : remaining,
       thisMonth: clients.filter(c => (c.created_at || '').slice(0, 7) === monthPrefix).length,
       thisWeek: clients.filter(c => (c.created_at || '').slice(0, 10) >= weekAgo).length,
-      monthlyRevenue: clients.filter(c => c.status === 'aktif').reduce((s, c) => s + (Number(c.monthly_fee) || 0), 0)
+      feePerClient: MONTHLY_FEE_PER_CLIENT,
+      monthlyRevenue: clients.filter(c => c.status === 'aktif').length * MONTHLY_FEE_PER_CLIENT
     };
 
     // Ekip
