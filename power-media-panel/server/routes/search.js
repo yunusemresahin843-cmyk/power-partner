@@ -71,23 +71,40 @@ router.put('/settings', requireAdmin, async (req, res, next) => {
   } catch (err) { next(err); }
 });
 
+// Google'ın Places API (New) hatasını Türkçe ve yapılacak işe çevirir
+function explainGoogleError(err, key) {
+  const hint = `…${String(key).slice(-4)}`;
+  const raw = String(err.message || '').replace('Google yanıtı: ', '');
+  const project = err.project ? ` (proje no: ${err.project.replace('projects/', '')})` : '';
+  let why;
+  switch (err.googleReason) {
+    case 'SERVICE_DISABLED': why = `Bu anahtarın bağlı olduğu Google projesinde${project} "Places API (New)" kapalı. Ayarlar ekranındaki "Anahtarı test et" düğmesinin verdiği linke tıklayıp ETKİNLEŞTİR'e basın; açıldıktan sonra 2-3 dakika bekleyin.`; break;
+    case 'API_KEY_SERVICE_BLOCKED': why = 'Anahtarın "API kısıtlamaları" bölümünde Places API (New) seçili değil. Google Cloud → Kimlik Bilgileri → anahtar → API kısıtlamaları: "Anahtarı kısıtlama" seçin veya listeye Places API (New) ekleyin.'; break;
+    case 'BILLING_DISABLED': why = `Projede${project} faturalandırma (ödeme hesabı) bağlı değil. Google Cloud → Faturalandırma → projeyi ödeme hesabına bağlayın.`; break;
+    case 'API_KEY_HTTP_REFERRER_BLOCKED':
+    case 'API_KEY_IP_ADDRESS_BLOCKED':
+    case 'API_KEY_ANDROID_APP_BLOCKED':
+    case 'API_KEY_IOS_APP_BLOCKED': why = 'Anahtarda "Uygulama kısıtlaması" var ve sunucudan gelen istekleri engelliyor. Google Cloud → Kimlik Bilgileri → anahtar → Uygulama kısıtlamaları: "Yok" seçip kaydedin.'; break;
+    case 'API_KEY_INVALID': why = 'Anahtar geçersiz (yanlış/eksik kopyalanmış veya silinmiş). Yeniden kopyalayıp Ayarlar\'a yapıştırın.'; break;
+    default:
+      if (/API key not valid/i.test(raw)) why = 'Anahtar geçersiz (yanlış/eksik kopyalanmış veya silinmiş).';
+      else if (/billing/i.test(raw)) why = 'Projede faturalandırma (ödeme hesabı) etkin değil.';
+      else why = 'Places API (New) bu anahtarla kullanılamıyor (servis kapalı ya da anahtar kısıtlı).';
+  }
+  return { message: `Anahtar (${hint}) çalışmıyor. ${why}`, google: `${err.googleReason ? `[${err.googleReason}] ` : ''}${raw}`.slice(0, 300), activationUrl: err.activationUrl };
+}
+
 // Anahtarı tek bir küçük sorguyla dener ve Google'ın cevabını Türkçe açıklar
 router.post('/settings/test', requireAdmin, async (req, res, next) => {
   try {
     const c = await searchConfig();
     if (!c.key) return res.json({ ok: false, message: 'Kayıtlı anahtar yok.' });
-    const hint = `…${c.key.slice(-4)}`;
     try {
       const places = await googleTextSearch(`${c.city} kafe`, c.key, 1);
-      return res.json({ ok: true, message: `Anahtar (${hint}) çalışıyor. Places API (New) açık; deneme aramasında ${places.length} sonuç geldi.` });
+      return res.json({ ok: true, message: `Anahtar (…${c.key.slice(-4)}) çalışıyor. Places API (New) açık; deneme aramasında ${places.length} sonuç geldi.` });
     } catch (err) {
-      const raw = err.message.replace('Google yanıtı: ', '');
-      let why = raw;
-      if (/API key not valid|API_KEY_INVALID/i.test(raw)) why = 'Anahtar geçersiz: yanlış kopyalanmış veya silinmiş olabilir.';
-      else if (/billing/i.test(raw)) why = 'Projede faturalandırma (ödeme hesabı) etkin değil.';
-      else if (/not been used|disabled|Permission denied|PERMISSION_DENIED/i.test(raw)) why = 'Anahtarın ait olduğu projede "Places API (New)" etkin değil ya da anahtarın API kısıtlamalarında bu servis seçili değil.';
-      else if (/referer|referrer|IP address|blocked/i.test(raw)) why = 'Anahtarda web sitesi/IP kısıtlaması var; sunucudan gelen istekleri engelliyor. Uygulama kısıtlamasını "Yok" yapın.';
-      return res.json({ ok: false, message: `Anahtar (${hint}) çalışmıyor. ${why}`, google: raw.slice(0, 300) });
+      if (!err.googleStatus) throw err;
+      return res.json({ ok: false, ...explainGoogleError(err, c.key) });
     }
   } catch (err) { next(err); }
 });
@@ -147,7 +164,11 @@ async function googleTextSearch(textQuery, key, maxPages = 3) {
       data = await r.json().catch(() => ({}));
       if (!r.ok) {
         const msg = data?.error?.message || `HTTP ${r.status}`;
-        throw Object.assign(new Error(`Google yanıtı: ${msg}`), { status: 502, googleStatus: r.status });
+        const info = (data?.error?.details || []).find(x => x.reason) || {};
+        throw Object.assign(new Error(`Google yanıtı: ${msg}`), {
+          status: 502, googleStatus: r.status, googleReason: info.reason || data?.error?.status || null,
+          activationUrl: info.metadata?.activationUrl || null, project: info.metadata?.consumer || null
+        });
       }
     } finally {
       clearTimeout(timer);
@@ -217,6 +238,7 @@ router.post('/scan', async (req, res, next) => {
 
     const seen = new Map();
     let legacy = false;
+    let v1Error = null;
     for (const q of CATEGORIES[category].queries) {
       const text = `${district} ${c.city} ${q}`;
       let places;
@@ -227,13 +249,14 @@ router.post('/scan', async (req, res, next) => {
           // Places API (New) projede açık değilse eski API ile devam et
           if (err.googleStatus !== 403) throw err;
           legacy = true;
+          v1Error = err;
         }
       }
       if (legacy) {
         try {
           places = await legacyTextSearch(text, c.key);
         } catch (err) {
-          throw Object.assign(new Error(`Google bu anahtar (…${c.key.slice(-4)}) için Places API (New) servisini kapalı görüyor. Anahtarın ait olduğu Google Cloud projesinde: API'ler ve Hizmetler → Kitaplık → "Places API (New)" → Etkinleştir. (Google: ${err.message.replace('Google yanıtı: ', '').slice(0, 120)})`), { status: 502 });
+          throw Object.assign(new Error(explainGoogleError(v1Error, c.key).message), { status: 502 });
         }
       }
       places.forEach(p => { if (p.id && !seen.has(p.id)) seen.set(p.id, p); });

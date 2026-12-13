@@ -83,6 +83,7 @@ export default function SettingsView() {
             {test && !test.loading && (
               <div className={`text-xs rounded-xl px-3 py-2 border ${test.ok ? 'bg-emerald-50 border-emerald-200 text-emerald-800' : 'bg-rose-50 border-rose-200 text-rose-800'}`}>
                 <p className="font-semibold">{test.message}</p>
+                {test.activationUrl && <a href={test.activationUrl} target="_blank" rel="noreferrer" className="mt-2 inline-flex items-center px-3 py-2 rounded-lg bg-rose-600 text-white font-bold">Google'da Places API (New)'u aç →</a>}
                 {test.google && <p className="mt-1 opacity-70 break-words">Google'ın cevabı: {test.google}</p>}
               </div>
             )}
