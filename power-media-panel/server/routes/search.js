@@ -71,6 +71,27 @@ router.put('/settings', requireAdmin, async (req, res, next) => {
   } catch (err) { next(err); }
 });
 
+// Anahtarı tek bir küçük sorguyla dener ve Google'ın cevabını Türkçe açıklar
+router.post('/settings/test', requireAdmin, async (req, res, next) => {
+  try {
+    const c = await searchConfig();
+    if (!c.key) return res.json({ ok: false, message: 'Kayıtlı anahtar yok.' });
+    const hint = `…${c.key.slice(-4)}`;
+    try {
+      const places = await googleTextSearch(`${c.city} kafe`, c.key, 1);
+      return res.json({ ok: true, message: `Anahtar (${hint}) çalışıyor. Places API (New) açık; deneme aramasında ${places.length} sonuç geldi.` });
+    } catch (err) {
+      const raw = err.message.replace('Google yanıtı: ', '');
+      let why = raw;
+      if (/API key not valid|API_KEY_INVALID/i.test(raw)) why = 'Anahtar geçersiz: yanlış kopyalanmış veya silinmiş olabilir.';
+      else if (/billing/i.test(raw)) why = 'Projede faturalandırma (ödeme hesabı) etkin değil.';
+      else if (/not been used|disabled|Permission denied|PERMISSION_DENIED/i.test(raw)) why = 'Anahtarın ait olduğu projede "Places API (New)" etkin değil ya da anahtarın API kısıtlamalarında bu servis seçili değil.';
+      else if (/referer|referrer|IP address|blocked/i.test(raw)) why = 'Anahtarda web sitesi/IP kısıtlaması var; sunucudan gelen istekleri engelliyor. Uygulama kısıtlamasını "Yok" yapın.';
+      return res.json({ ok: false, message: `Anahtar (${hint}) çalışmıyor. ${why}`, google: raw.slice(0, 300) });
+    }
+  } catch (err) { next(err); }
+});
+
 // ==========================================
 // ARAMA EKRANI (pazarlama + yönetici/müdür)
 // ==========================================
@@ -208,7 +229,13 @@ router.post('/scan', async (req, res, next) => {
           legacy = true;
         }
       }
-      if (legacy) places = await legacyTextSearch(text, c.key);
+      if (legacy) {
+        try {
+          places = await legacyTextSearch(text, c.key);
+        } catch (err) {
+          throw Object.assign(new Error(`Google bu anahtar (…${c.key.slice(-4)}) için Places API (New) servisini kapalı görüyor. Anahtarın ait olduğu Google Cloud projesinde: API'ler ve Hizmetler → Kitaplık → "Places API (New)" → Etkinleştir. (Google: ${err.message.replace('Google yanıtı: ', '').slice(0, 120)})`), { status: 502 });
+        }
+      }
       places.forEach(p => { if (p.id && !seen.has(p.id)) seen.set(p.id, p); });
     }
     let places = [...seen.values()].filter(p => p.businessStatus !== 'CLOSED_PERMANENTLY');

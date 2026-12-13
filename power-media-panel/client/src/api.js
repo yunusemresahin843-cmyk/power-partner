@@ -77,6 +77,7 @@ export const getAppointments = () => d(api.get('/search/appointments'));
 export const planAppointment = (id, data) => d(api.post(`/search/appointments/${id}/plan`, data));
 export const getSearchSettings = () => d(api.get('/search/settings'));
 export const saveSearchSettings = (data) => d(api.put('/search/settings', data));
+export const testSearchKey = () => d(api.post('/search/settings/test', {}, { timeout: 20000 }));
 
 // Satış adayları
 export const getProspects = () => d(api.get('/prospects'));
