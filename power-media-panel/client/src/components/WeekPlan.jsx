@@ -7,7 +7,7 @@ import { TASK_TYPES, WEEKDAYS, Modal, Avatar, StaffSelect, btnPrimary, btnGhost,
 export default function WeekPlan({ me, staff }) {
   const today = todayTR();
   const [ws, setWs] = useState(weekStart(today));
-  const [userId, setUserId] = useState(me?.is_admin ? null : me?.id);
+  const [userId, setUserId] = useState(me?.is_manager ? null : me?.id);
   const [tasks, setTasks] = useState([]);
   const [overdue, setOverdue] = useState([]);
   const [loading, setLoading] = useState(true);

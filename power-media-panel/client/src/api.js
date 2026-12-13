@@ -59,6 +59,25 @@ export const addContentLog = (data) => d(api.post('/content/log', data));
 export const setPostingDays = (data) => d(api.put('/content/posting-days', data));
 export const deleteContentLog = (id) => d(api.delete(`/content/log/${id}`));
 
+// Editör günlük listesi & içerik takibi
+export const getEditorDay = (params) => d(api.get('/editor/day', { params }));
+export const toggleContent = (data) => d(api.post('/content/toggle', data));
+export const getContentDay = (params) => d(api.get('/content/day', { params }));
+
+// Çekim takvimi
+export const getShoots = (params) => d(api.get('/shoots', { params }));
+
+// Arama ekranı (Google Maps) & randevular
+export const getSearchMeta = () => d(api.get('/search/meta'));
+export const scanPlaces = (data) => d(api.post('/search/scan', data, { timeout: 90000 }));
+export const getCallPool = (params) => d(api.get('/search/pool', { params }));
+export const logCall = (id, data) => d(api.post(`/search/call/${id}`, data));
+export const addManualProspect = (data) => d(api.post('/search/manual', data));
+export const getAppointments = () => d(api.get('/search/appointments'));
+export const planAppointment = (id, data) => d(api.post(`/search/appointments/${id}/plan`, data));
+export const getSearchSettings = () => d(api.get('/search/settings'));
+export const saveSearchSettings = (data) => d(api.put('/search/settings', data));
+
 // Satış adayları
 export const getProspects = () => d(api.get('/prospects'));
 export const getProspect = (id) => d(api.get(`/prospects/${id}`));

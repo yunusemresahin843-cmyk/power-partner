@@ -141,6 +141,18 @@ const SCHEMA = [
     created_at DATETIME DEFAULT CURRENT_TIMESTAMP
   )`,
 
+  // Satış araması: her arama denemesi (kim, ne zaman, sonuç)
+  `CREATE TABLE IF NOT EXISTS call_logs (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    prospect_id INTEGER NOT NULL,
+    user_id INTEGER,
+    result TEXT NOT NULL,
+    note TEXT,
+    call_date TEXT NOT NULL,
+    call_time TEXT,
+    created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+  )`,
+
   'CREATE INDEX IF NOT EXISTS idx_sessions_user ON sessions(user_id)',
   'CREATE INDEX IF NOT EXISTS idx_clients_status ON clients(status)',
   'CREATE INDEX IF NOT EXISTS idx_tasks_user ON tasks(assigned_user_id, status, due_date)',
@@ -149,8 +161,37 @@ const SCHEMA = [
   'CREATE INDEX IF NOT EXISTS idx_tasks_prospect ON tasks(prospect_id)',
   'CREATE INDEX IF NOT EXISTS idx_content_logs_date ON content_logs(log_date, client_id)',
   'CREATE INDEX IF NOT EXISTS idx_prospects_status ON prospects(status)',
-  'CREATE INDEX IF NOT EXISTS idx_prospect_notes ON prospect_notes(prospect_id)'
+  'CREATE INDEX IF NOT EXISTS idx_prospect_notes ON prospect_notes(prospect_id)',
+  'CREATE INDEX IF NOT EXISTS idx_call_logs_date ON call_logs(call_date, user_id)',
+  'CREATE INDEX IF NOT EXISTS idx_call_logs_prospect ON call_logs(prospect_id)'
 ];
+
+// Sonradan eklenen sütunlar (mevcut veritabanlarına güvenli ekleme)
+const COLUMNS = {
+  users: { panel_role: 'TEXT' },
+  clients: { shoot_time: 'TEXT' },
+  prospects: {
+    place_id: 'TEXT', category: 'TEXT', rating: 'REAL', rating_count: 'INTEGER', website: 'TEXT', maps_url: 'TEXT',
+    source: "TEXT DEFAULT 'manuel'", call_count: 'INTEGER DEFAULT 0', last_call_at: 'TEXT', last_call_result: 'TEXT',
+    next_call_date: 'TEXT', caller_user_id: 'INTEGER', appointment_ok: 'INTEGER DEFAULT 0'
+  }
+};
+
+const POST_INDEXES = [
+  'CREATE UNIQUE INDEX IF NOT EXISTS idx_prospects_place ON prospects(place_id)',
+  'CREATE INDEX IF NOT EXISTS idx_prospects_district ON prospects(district, category, status)'
+];
+
+// Rol alanı boş olan eski hesaplar için görev tanımından panel rolü tahmini
+function inferPanelRole(u) {
+  if (u.is_admin) return 'yonetici';
+  const r = String(u.role || '').toLocaleLowerCase('tr');
+  if (/edit/.test(r)) return 'editor';
+  if (/kamera|çekim|cekim|foto/.test(r)) return 'kameraman';
+  if (/satış|satis|pazarlama|saha|lojistik/.test(r)) return 'pazarlama';
+  if (/müdür|mudur|halkla|pr\b|ilişki/.test(r)) return 'mudur';
+  return 'personel';
+}
 
 const db = {
   client,
@@ -167,6 +208,15 @@ const db = {
 
 db.ready = (async () => {
   for (const sql of SCHEMA) await client.execute(sql);
+  for (const [table, cols] of Object.entries(COLUMNS)) {
+    const existing = new Set((await client.execute(`PRAGMA table_info(${table})`)).rows.map(r => r.name));
+    for (const [col, type] of Object.entries(cols)) {
+      if (!existing.has(col)) await client.execute(`ALTER TABLE ${table} ADD COLUMN ${col} ${type}`);
+    }
+  }
+  for (const sql of POST_INDEXES) await client.execute(sql);
+  const unset = (await client.execute('SELECT id, role, is_admin FROM users WHERE panel_role IS NULL')).rows;
+  for (const u of unset) await client.execute({ sql: 'UPDATE users SET panel_role = ? WHERE id = ?', args: [inferPanelRole(u), u.id] });
   console.log('✅ Veritabanı hazır.');
 })();
 

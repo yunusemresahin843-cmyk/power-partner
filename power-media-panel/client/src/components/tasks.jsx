@@ -15,12 +15,12 @@ import {
 // ==========================================
 // GÖREV KARTI
 // ==========================================
-export function TaskCard({ task, me, staff = [], onChanged, notify, showAssignee = false, showClientLinks = true }) {
+export function TaskCard({ task, me, staff = [], onChanged, notify, showAssignee = false, showClientLinks = true, scheduleLocked = false }) {
   const [completeOpen, setCompleteOpen] = useState(false);
   const [editOpen, setEditOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const today = todayTR();
-  const isAdmin = me?.is_admin;
+  const isAdmin = me?.is_manager;
   const canEdit = isAdmin || Number(task.assigned_user_id) === Number(me?.id) || Number(task.created_by) === Number(me?.id) || !task.assigned_user_id;
   const canDelete = isAdmin || Number(task.created_by) === Number(me?.id);
   const t = TASK_TYPES[task.type] || TASK_TYPES.diger;
@@ -107,9 +107,11 @@ export function TaskCard({ task, me, staff = [], onChanged, notify, showAssignee
               <button disabled={busy} onClick={() => setCompleteOpen(true)} className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-sm font-bold bg-emerald-600 text-white hover:bg-emerald-700 active:scale-[0.98] disabled:opacity-50">
                 <CheckCircle2 className="w-4 h-4" /> Tamamla
               </button>
-              <button disabled={busy} onClick={postpone} className={btnGhost + ' !py-2 !px-2.5 text-xs'} title="Bir gün ertele"><Clock className="w-3.5 h-3.5" />Ertele</button>
-              <button disabled={busy} onClick={() => setEditOpen(true)} className={btnGhost + ' !py-2 !px-2.5 text-xs'}><Pencil className="w-3.5 h-3.5" />Düzenle / Devret</button>
-              <button disabled={busy} onClick={cancel} className="ml-auto p-2 rounded-xl text-slate-400 hover:text-rose-600 hover:bg-rose-50" title="İptal et"><Ban className="w-4 h-4" /></button>
+              {!scheduleLocked && <>
+                <button disabled={busy} onClick={postpone} className={btnGhost + ' !py-2 !px-2.5 text-xs'} title="Bir gün ertele"><Clock className="w-3.5 h-3.5" />Ertele</button>
+                <button disabled={busy} onClick={() => setEditOpen(true)} className={btnGhost + ' !py-2 !px-2.5 text-xs'}><Pencil className="w-3.5 h-3.5" />Düzenle / Devret</button>
+                <button disabled={busy} onClick={cancel} className="ml-auto p-2 rounded-xl text-slate-400 hover:text-rose-600 hover:bg-rose-50" title="İptal et"><Ban className="w-4 h-4" /></button>
+              </>}
             </>
           ) : (
             <button disabled={busy} onClick={() => run(() => reopenAgencyTask(task.id), 'Görev yeniden açıldı.')} className={btnGhost + ' !py-1.5 text-xs'}><RotateCcw className="w-3.5 h-3.5" />Geri al</button>
@@ -281,7 +283,7 @@ let clientsCache = null;
 
 export function TaskFormModal({ open, task, me, staff = [], defaults = {}, onClose, onSaved }) {
   const editing = Boolean(task?.id);
-  const isAdmin = me?.is_admin;
+  const isAdmin = me?.is_manager;
   const [clients, setClients] = useState(clientsCache || []);
   const [form, setForm] = useState(() => ({
     type: task?.type || defaults.type || 'cekim',

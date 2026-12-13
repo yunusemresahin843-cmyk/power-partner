@@ -9,7 +9,7 @@ import {
 } from './shared';
 
 export default function ClientsView({ me, staff }) {
-  const isAdmin = me?.is_admin;
+  const isAdmin = me?.is_manager;
   const [clients, setClients] = useState([]);
   const [loading, setLoading] = useState(true);
   const [q, setQ] = useState('');
@@ -123,8 +123,8 @@ function Info({ icon: Icon, label, value, warn }) {
 // ==========================================
 // MÜŞTERİ FORMU
 // ==========================================
-function guessStaff(staff, re) {
-  return staff.find(s => re.test(s.role || ''))?.id ?? null;
+function guessStaff(staff, re, panelRole) {
+  return (staff.find(s => s.panel_role === panelRole) || staff.find(s => re.test(s.role || '')))?.id ?? null;
 }
 
 export function ClientFormModal({ client, staff, onClose, onSaved }) {
@@ -134,8 +134,8 @@ export function ClientFormModal({ client, staff, onClose, onSaved }) {
     name: '', sector: '', district: '', address: '', contact_name: '', contact_phone: '', instagram: '', other_socials: '', drive_link: '',
     package_name: '', monthly_fee: '', contract_start: today, contract_end: addDays(addDays(today, 365), -1),
     weekly_posts: 3, weekly_reels: 2, weekly_stories: 0, posting_days: [1, 2, 3, 4, 5],
-    visit_interval_days: 14, shoot_interval_days: 14, next_visit_date: '', next_shoot_date: '',
-    pr_user_id: client?.id ? null : guessStaff(staff, /halkla|pr|ilişki/i), shoot_user_id: client?.id ? null : guessStaff(staff, /kamera|çekim|cekim|video|foto/i), editor_user_id: client?.id ? null : guessStaff(staff, /editör|editor|içerik|sosyal/i),
+    visit_interval_days: 14, shoot_interval_days: 14, next_visit_date: '', next_shoot_date: '', shoot_time: '',
+    pr_user_id: client?.id ? null : guessStaff(staff, /halkla|pr|ilişki/i, 'mudur'), shoot_user_id: client?.id ? null : guessStaff(staff, /kamera|çekim|cekim|video|foto/i, 'kameraman'), editor_user_id: client?.id ? null : guessStaff(staff, /editör|editor|içerik|sosyal/i, 'editor'),
     status: 'aktif', notes: '',
     ...Object.fromEntries(Object.entries(client || {}).filter(([, v]) => v !== null && v !== undefined))
   }));
@@ -211,7 +211,7 @@ export function ClientFormModal({ client, staff, onClose, onSaved }) {
           <Field label="Kameraman (çekim)"><StaffSelect staff={staff} value={form.shoot_user_id} onChange={set('shoot_user_id')} /></Field>
           <Field label="Çekim aralığı (gün)"><input type="number" min="1" max="90" className={inputCls} value={form.shoot_interval_days} onChange={set('shoot_interval_days')} /></Field>
           <Field label="Editör (paylaşım)"><StaffSelect staff={staff} value={form.editor_user_id} onChange={set('editor_user_id')} /></Field>
-          <div />
+          <Field label="Çekim saati" hint="Rutin çekimler bu saatte planlanır."><input type="time" className={inputCls} value={form.shoot_time || ''} onChange={set('shoot_time')} /></Field>
           <Field label="Sonraki ziyaret tarihi" hint={editing ? undefined : 'Boş = otomatik'}><input type="date" className={inputCls} value={form.next_visit_date || ''} onChange={set('next_visit_date')} /></Field>
           <Field label="Sonraki çekim tarihi" hint={editing ? undefined : 'Boş = otomatik'}><input type="date" className={inputCls} value={form.next_shoot_date || ''} onChange={set('next_shoot_date')} /></Field>
         </FormSection>
@@ -235,7 +235,7 @@ function FormSection({ title, children }) {
 // MÜŞTERİ DETAYI (geçmiş, görevler, içerik)
 // ==========================================
 function ClientDetailModal({ id, me, staff, onClose, onEdit, onChanged, notify }) {
-  const isAdmin = me?.is_admin;
+  const isAdmin = me?.is_manager;
   const [data, setData] = useState(null);
   const [tab, setTab] = useState('gecmis');
   const [newTask, setNewTask] = useState(false);
@@ -265,7 +265,7 @@ function ClientDetailModal({ id, me, staff, onClose, onEdit, onChanged, notify }
 
   return (
     <Modal open wide onClose={onClose} title={c.name} subtitle={[c.sector, c.district, c.package_name].filter(Boolean).join(' · ')}
-      footer={isAdmin ? <><button className={btnDanger} onClick={remove}><Trash2 className="w-4 h-4" />Sil</button><button className={btnGhost} onClick={() => onEdit(c)}><Pencil className="w-4 h-4" />Düzenle</button></> : null}>
+      footer={isAdmin ? <>{me?.is_admin && <button className={btnDanger} onClick={remove}><Trash2 className="w-4 h-4" />Sil</button>}<button className={btnGhost} onClick={() => onEdit(c)}><Pencil className="w-4 h-4" />Düzenle</button></> : null}>
       <div className="space-y-4">
         <div className="flex flex-wrap gap-1.5">
           <span className={`text-[11px] font-bold px-2 py-1 rounded-lg border ${(CLIENT_STATUS[c.status] || CLIENT_STATUS.aktif).chip}`}>{(CLIENT_STATUS[c.status] || CLIENT_STATUS.aktif).label}</span>

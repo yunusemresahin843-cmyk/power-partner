@@ -2,7 +2,7 @@ require('dotenv').config();
 const path = require('path');
 const express = require('express');
 const db = require('./db');
-const { requireAuth } = require('./auth');
+const { requireAuth, requireRoles } = require('./auth');
 
 const app = express();
 app.set('trust proxy', 1);
@@ -22,7 +22,8 @@ app.use('/api', async (req, res, next) => {
 
 app.get('/api/health', (req, res) => res.json({ status: 'ok', app: 'Power Media Panel', time: new Date().toISOString() }));
 app.use('/api/auth', require('./routes/auth'));
-app.use('/api/prospects', requireAuth, require('./routes/prospects'));
+app.use('/api/prospects', requireAuth, requireRoles('pazarlama'), require('./routes/prospects'));
+app.use('/api/search', requireAuth, require('./routes/search'));
 app.use('/api', requireAuth, require('./routes/ops'));
 
 app.use('/api', (req, res) => res.status(404).json({ error: 'API ucu bulunamadı.' }));

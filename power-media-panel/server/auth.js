@@ -25,8 +25,28 @@ const CACHE_MS = 5 * 60 * 1000;
 const cache = new Map();
 const sha256 = (v) => crypto.createHash('sha256').update(v).digest('hex');
 
+// Panel rolleri: her rol yalnızca kendi ekranlarını görür
+const PANEL_ROLES = {
+  yonetici: 'Yönetici',
+  mudur: 'Müdür',
+  editor: 'Editör',
+  kameraman: 'Kameraman',
+  pazarlama: 'Pazarlama',
+  personel: 'Personel'
+};
+const MANAGER_ROLES = ['yonetici', 'mudur'];
+
+function panelRoleOf(u) {
+  if (u.is_admin) return 'yonetici';
+  return PANEL_ROLES[u.panel_role] && u.panel_role !== 'yonetici' ? u.panel_role : 'personel';
+}
+
 function publicUser(u) {
-  return { id: Number(u.id), username: u.username, name: u.name, role: u.role, phone: u.phone || null, is_admin: Boolean(u.is_admin) };
+  const panel_role = panelRoleOf(u);
+  return {
+    id: Number(u.id), username: u.username, name: u.name, role: u.role, phone: u.phone || null,
+    is_admin: Boolean(u.is_admin), panel_role, is_manager: MANAGER_ROLES.includes(panel_role)
+  };
 }
 
 async function createSession(userId) {
@@ -89,6 +109,18 @@ function requireAdmin(req, res, next) {
   next();
 }
 
+// Yönetici veya müdür
+function requireManager(req, res, next) {
+  if (!req.user?.is_manager) return res.status(403).json({ error: 'Bu işlem yalnızca yönetici ve müdür içindir.' });
+  next();
+}
+
+// Yönetici/müdür her zaman geçer; ek olarak belirtilen roller
+const requireRoles = (...roles) => (req, res, next) => {
+  if (req.user?.is_manager || roles.includes(req.user?.panel_role)) return next();
+  return res.status(403).json({ error: 'Bu ekran sizin rolünüz için açık değil.' });
+};
+
 // ==========================================
 // GİRİŞ DENEMESİ SINIRI (kaba kuvvet koruması)
 // ==========================================
@@ -113,6 +145,6 @@ const loginSucceeded = (key) => attempts.delete(key);
 module.exports = {
   hashPassword, verifyPassword, publicUser,
   createSession, resolveSession, destroySession, destroyUserSessions, forgetUserCache, readToken,
-  requireAuth, requireAdmin,
+  requireAuth, requireAdmin, requireManager, requireRoles, PANEL_ROLES,
   loginLocked, loginFailed, loginSucceeded
 };

@@ -2,7 +2,7 @@ const express = require('express');
 const db = require('../db');
 const {
   hashPassword, verifyPassword, publicUser, createSession, destroySession, destroyUserSessions, forgetUserCache, readToken,
-  requireAuth, requireAdmin, loginLocked, loginFailed, loginSucceeded
+  requireAuth, requireAdmin, loginLocked, PANEL_ROLES, loginFailed, loginSucceeded
 } = require('../auth');
 
 const router = express.Router();
@@ -30,7 +30,7 @@ router.post('/setup', async (req, res, next) => {
     if (!name?.trim() || !cleanUsername(username)) return res.status(400).json({ error: 'Ad ve kullanıcı adı zorunludur.' });
     if (!validPassword(password)) return res.status(400).json({ error: PW_RULE });
     const r = await db.run(
-      'INSERT INTO users (username, password, name, role, is_admin) VALUES (?, ?, ?, ?, 1)',
+      "INSERT INTO users (username, password, name, role, is_admin, panel_role) VALUES (?, ?, ?, ?, 1, 'yonetici')",
       cleanUsername(username), hashPassword(password.trim()), name.trim(), 'Yönetici'
     );
     const user = await db.get('SELECT * FROM users WHERE id = ?', r.lastInsertRowid);
@@ -88,21 +88,23 @@ router.put('/me/password', requireAuth, async (req, res, next) => {
 // ==========================================
 router.get('/users', requireAuth, requireAdmin, async (req, res, next) => {
   try {
-    const rows = await db.all('SELECT id, username, name, role, phone, is_admin, active, created_at FROM users ORDER BY active DESC, name COLLATE NOCASE');
-    res.json({ data: rows.map(u => ({ ...u, is_admin: Boolean(u.is_admin), active: Boolean(u.active) })) });
+    const rows = await db.all('SELECT id, username, name, role, phone, is_admin, panel_role, active, created_at FROM users ORDER BY active DESC, name COLLATE NOCASE');
+    res.json({ data: rows.map(u => ({ ...publicUser(u), active: Boolean(u.active), created_at: u.created_at })), roles: PANEL_ROLES });
   } catch (err) { next(err); }
 });
 
 router.post('/users', requireAuth, requireAdmin, async (req, res, next) => {
   try {
-    const { name, username, password, role, phone, is_admin } = req.body || {};
+    const { name, username, password, role, phone } = req.body || {};
+    const panelRole = PANEL_ROLES[req.body?.panel_role] ? req.body.panel_role : (req.body?.is_admin ? 'yonetici' : 'personel');
     const uname = cleanUsername(username);
     if (!name?.trim() || !uname) return res.status(400).json({ error: 'Ad ve kullanıcı adı zorunludur.' });
     if (!validPassword(password)) return res.status(400).json({ error: PW_RULE });
     if (await db.get('SELECT id FROM users WHERE username = ?', uname)) return res.status(400).json({ error: 'Bu kullanıcı adı kullanılıyor.' });
     const r = await db.run(
-      'INSERT INTO users (username, password, name, role, phone, is_admin) VALUES (?, ?, ?, ?, ?, ?)',
-      uname, hashPassword(password.trim()), name.trim(), (role || '').trim() || null, (phone || '').trim() || null, is_admin ? 1 : 0
+      'INSERT INTO users (username, password, name, role, phone, is_admin, panel_role) VALUES (?, ?, ?, ?, ?, ?, ?)',
+      uname, hashPassword(password.trim()), name.trim(), (role || '').trim() || PANEL_ROLES[panelRole], (phone || '').trim() || null,
+      panelRole === 'yonetici' ? 1 : 0, panelRole
     );
     res.json({ success: true, id: r.lastInsertRowid, message: `${name.trim()} ekibe eklendi. Kullanıcı adı: ${uname}` });
   } catch (err) { next(err); }
@@ -112,8 +114,15 @@ router.put('/users/:id', requireAuth, requireAdmin, async (req, res, next) => {
   try {
     const user = await db.get('SELECT * FROM users WHERE id = ?', req.params.id);
     if (!user) return res.status(404).json({ error: 'Kullanıcı bulunamadı.' });
-    const b = req.body || {};
+    const b = { ...(req.body || {}) };
     const isSelf = Number(user.id) === req.user.id;
+    // Panel rolü yönetici yetkisini de belirler
+    if (b.panel_role !== undefined) {
+      if (!PANEL_ROLES[b.panel_role]) return res.status(400).json({ error: 'Geçersiz rol.' });
+      b.is_admin = b.panel_role === 'yonetici';
+    } else if (b.is_admin !== undefined) {
+      b.panel_role = b.is_admin ? 'yonetici' : (user.panel_role === 'yonetici' ? 'personel' : user.panel_role);
+    }
 
     if (isSelf && (b.is_admin === false || b.active === false)) {
       return res.status(400).json({ error: 'Kendi yönetici yetkinizi kaldıramaz veya hesabınızı pasifleştiremezsiniz.' });
@@ -129,6 +138,7 @@ router.put('/users/:id', requireAuth, requireAdmin, async (req, res, next) => {
     if (b.role !== undefined) { sets.push('role = ?'); args.push(String(b.role || '').trim() || null); }
     if (b.phone !== undefined) { sets.push('phone = ?'); args.push(String(b.phone || '').trim() || null); }
     if (b.is_admin !== undefined) { sets.push('is_admin = ?'); args.push(b.is_admin ? 1 : 0); }
+    if (b.panel_role !== undefined) { sets.push('panel_role = ?'); args.push(b.panel_role); }
     if (b.active !== undefined) { sets.push('active = ?'); args.push(b.active ? 1 : 0); }
     if (b.password) {
       if (!validPassword(b.password)) return res.status(400).json({ error: PW_RULE });

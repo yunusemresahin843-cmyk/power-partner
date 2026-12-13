@@ -5,6 +5,16 @@ import { Modal, Field, inputCls, btnPrimary, btnGhost, errMsg, Spinner, useToast
 
 export const ROLE_PRESETS = ['Halkla İlişkiler', 'Kameraman', 'Editör', 'Saha & Satış', 'Saha & Lojistik', 'Grafik Tasarım', 'Müdür'];
 
+// Panel rolü: kişinin girişte hangi ekranları göreceğini belirler
+export const PANEL_ROLES = {
+  yonetici: { label: 'Yönetici', desc: 'Her şeyi görür; ekip, hedef ve ayarları yönetir.', chip: 'bg-rose-50 text-rose-700 border-rose-200' },
+  mudur: { label: 'Müdür', desc: 'Panel, kendi ziyaretleri, içerik takibi, çekim takvimi (planlar), randevular, müşteriler.', chip: 'bg-amber-50 text-amber-700 border-amber-200' },
+  editor: { label: 'Editör', desc: 'Sadece kendi işletme listesi: Reels / Story / Gönderi işaretler.', chip: 'bg-violet-50 text-violet-700 border-violet-200' },
+  kameraman: { label: 'Kameraman', desc: 'Sadece çekim takvimi ve çekim yaptığı işletmeler.', chip: 'bg-sky-50 text-sky-700 border-sky-200' },
+  pazarlama: { label: 'Pazarlama', desc: 'Arama ekranı (ilçe seç, tek tuşla ara) ve aldığı randevular.', chip: 'bg-emerald-50 text-emerald-700 border-emerald-200' },
+  personel: { label: 'Personel', desc: 'Genel: kendi görevleri ve haftalık plan.', chip: 'bg-slate-100 text-slate-600 border-slate-200' }
+};
+
 export default function TeamView({ me, onStaffChanged }) {
   const [users, setUsers] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -57,7 +67,7 @@ export default function TeamView({ me, onStaffChanged }) {
                 <p className="text-[11px] text-slate-400 font-mono">@{u.username}</p>
               </div>
               <div className="flex flex-col items-end gap-1">
-                {u.is_admin && <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-rose-50 text-rose-700 border border-rose-200"><Shield className="w-3 h-3" />Yönetici</span>}
+                <span className={`inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full border ${(PANEL_ROLES[u.panel_role] || PANEL_ROLES.personel).chip}`}>{u.is_admin && <Shield className="w-3 h-3" />}{(PANEL_ROLES[u.panel_role] || PANEL_ROLES.personel).label}</span>
                 {!u.active && <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-500 border border-slate-200">Pasif</span>}
               </div>
             </div>
@@ -80,7 +90,8 @@ export default function TeamView({ me, onStaffChanged }) {
 
 function UserFormModal({ user, me, onClose, onSaved }) {
   const editing = Boolean(user?.id);
-  const [f, setF] = useState({ name: user.name || '', username: user.username || '', role: user.role || '', phone: user.phone || '', is_admin: Boolean(user.is_admin), password: '' });
+  const isSelf = Number(user?.id) === Number(me?.id);
+  const [f, setF] = useState({ name: user.name || '', username: user.username || '', role: user.role || '', phone: user.phone || '', panel_role: user.panel_role || 'personel', password: '' });
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState(null);
   const set = (k) => (e) => setF(x => ({ ...x, [k]: e.target.type === 'checkbox' ? e.target.checked : e.target.value }));
@@ -90,7 +101,7 @@ function UserFormModal({ user, me, onClose, onSaved }) {
     setError(null);
     try {
       const res = editing
-        ? await updateUser(user.id, { name: f.name, role: f.role, phone: f.phone, is_admin: f.is_admin, ...(f.password ? { password: f.password } : {}) })
+        ? await updateUser(user.id, { name: f.name, role: f.role, phone: f.phone, ...(isSelf ? {} : { panel_role: f.panel_role }), ...(f.password ? { password: f.password } : {}) })
         : await createUser(f);
       onSaved(res.message);
     } catch (err) {
@@ -107,7 +118,7 @@ function UserFormModal({ user, me, onClose, onSaved }) {
         {error && <div className="text-xs bg-rose-50 border border-rose-200 text-rose-700 rounded-xl p-2.5">{error}</div>}
         <Field label="Ad soyad *"><input className={inputCls} value={f.name} onChange={set('name')} placeholder="Ör. Ilgın Yılmaz" /></Field>
         {!editing && <Field label="Kullanıcı adı *" hint="Giriş için kullanılır (boşluksuz, küçük harf)."><input className={inputCls} value={f.username} onChange={set('username')} placeholder="ilgin" autoCapitalize="none" /></Field>}
-        <Field label="Görevi / rolü" hint="Müşteri eklerken doğru kişinin otomatik seçilmesine yardımcı olur.">
+        <Field label="Unvanı" hint="Ekranlarda adının altında görünür (ör. Halkla İlişkiler).">
           <input className={inputCls} list="role-presets" value={f.role} onChange={set('role')} placeholder="Ör. Kameraman" />
           <datalist id="role-presets">{ROLE_PRESETS.map(r => <option key={r} value={r} />)}</datalist>
         </Field>
@@ -118,10 +129,18 @@ function UserFormModal({ user, me, onClose, onSaved }) {
             <input className={inputCls + ' pl-9'} type="text" value={f.password} onChange={set('password')} autoComplete="new-password" />
           </div>
         </Field>
-        <label className={`flex items-center gap-2 text-sm font-medium ${Number(user.id) === Number(me?.id) ? 'opacity-50' : 'cursor-pointer'}`}>
-          <input type="checkbox" className="w-4 h-4 accent-rose-600" checked={f.is_admin} onChange={set('is_admin')} disabled={Number(user.id) === Number(me?.id)} />
-          Yönetici yetkisi (tüm ekibi görür, müşteri ve personel yönetir)
-        </label>
+        <Field label="Panel rolü (girişte göreceği ekranlar)">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+            {Object.entries(PANEL_ROLES).map(([k, r]) => (
+              <button key={k} type="button" disabled={isSelf} onClick={() => setF(x => ({ ...x, panel_role: k }))}
+                className={`text-left rounded-xl border px-3 py-2 transition disabled:opacity-50 ${f.panel_role === k ? 'border-indigo-500 ring-2 ring-indigo-100 bg-indigo-50/40' : 'border-slate-200 hover:bg-slate-50'}`}>
+                <p className="text-sm font-bold text-slate-800">{r.label}</p>
+                <p className="text-[11px] text-slate-500 leading-snug">{r.desc}</p>
+              </button>
+            ))}
+          </div>
+          {isSelf && <p className="text-[11px] text-slate-400 mt-1">Kendi rolünüzü değiştiremezsiniz.</p>}
+        </Field>
       </div>
     </Modal>
   );

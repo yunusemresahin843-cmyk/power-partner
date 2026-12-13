@@ -57,10 +57,11 @@ async function syncAppointmentTask(prospect, userId) {
 }
 
 const SELECT = `
-  SELECT p.*, u.name AS assigned_name,
+  SELECT p.*, u.name AS assigned_name, cu.name AS caller_name,
          (SELECT COUNT(*) FROM prospect_notes n WHERE n.prospect_id = p.id) AS note_count,
          (SELECT n.text FROM prospect_notes n WHERE n.prospect_id = p.id ORDER BY n.id DESC LIMIT 1) AS last_note
-  FROM prospects p LEFT JOIN users u ON u.id = p.assigned_user_id`;
+  FROM prospects p LEFT JOIN users u ON u.id = p.assigned_user_id
+  LEFT JOIN users cu ON cu.id = COALESCE(p.caller_user_id, p.created_by)`;
 
 router.get('/', async (req, res, next) => {
   try {
@@ -86,6 +87,7 @@ router.post('/', async (req, res, next) => {
     const f = pick(req.body || {});
     if (!f.name) return res.status(400).json({ error: 'İşletme adı zorunludur.' });
     if (!f.status) f.status = f.appointment_date ? 'randevu' : 'yeni';
+    if (f.appointment_date) { f.caller_user_id = req.user.id; f.appointment_ok = req.user.is_manager ? 1 : 0; }
     const cols = [...Object.keys(f), 'created_by'];
     const r = await db.run(`INSERT INTO prospects (${cols.join(', ')}) VALUES (${cols.map(() => '?').join(', ')})`, ...Object.values(f), req.user.id);
     await db.run(`INSERT INTO prospect_notes (prospect_id, user_id, text, status_change) VALUES (?, ?, ?, ?)`, r.lastInsertRowid, req.user.id, 'Aday listeye eklendi.', f.status);
@@ -103,6 +105,10 @@ router.put('/:id', async (req, res, next) => {
     if (f.name === null) delete f.name;
     // Randevu verildiyse aşamayı otomatik "randevu" yap
     if (f.appointment_date && f.appointment_date !== existing.appointment_date && !f.status && ['yeni', 'arandi'].includes(existing.status)) f.status = 'randevu';
+    // Yönetici/müdür randevuyu düzenlediyse "planlandı" sayılır
+    if (req.user.is_manager && ('appointment_date' in f || 'assigned_user_id' in f || req.body.appointment_ok)) f.appointment_ok = 1;
+    if (!req.user.is_manager) delete f.appointment_ok;
+    if (f.appointment_date && !existing.caller_user_id && !req.user.is_manager) f.caller_user_id = req.user.id;
     if (f.status === 'sozlesme' && !existing.client_id) {
       return res.status(400).json({ error: 'Sözleşme aşaması "Müşteriye Dönüştür" ile işaretlenir.' });
     }
@@ -149,3 +155,4 @@ router.delete('/:id', requireAdmin, async (req, res, next) => {
 
 module.exports = router;
 module.exports.STAGES = STAGES;
+module.exports.syncAppointmentTask = syncAppointmentTask;

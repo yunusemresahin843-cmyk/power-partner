@@ -13,7 +13,7 @@ export default function AgencyDashboard({ me, staff, onNavigate }) {
   useEffect(() => { load(); }, [load]);
 
   if (!data) return <Spinner />;
-  const { goal, team, todayTasks, overdue, risks, feedback, activity, content, funnel = {} } = data;
+  const { goal, team, todayTasks, overdue, risks, feedback, activity, content, funnel = {}, pendingAppointments = 0 } = data;
   const pct = Math.min(100, Math.round((goal.current / goal.target) * 100));
   const cardProps = { me, staff, onChanged: load, notify, showAssignee: true };
 
@@ -38,7 +38,7 @@ export default function AgencyDashboard({ me, staff, onNavigate }) {
               {goal.remaining === 0 ? 'Hedefe ulaşıldı! 🎉' : <>Hedefe <b className="text-white">{goal.remaining}</b> sözleşme kaldı · son tarih {fmtDate(goal.deadline, { day: 'numeric', month: 'long' })} (<b className="text-white">{goal.daysLeft} gün</b>)</>}
             </p>
           </div>
-          <button onClick={() => setGoalOpen(true)} className="p-2 rounded-xl bg-white/10 hover:bg-white/20" title="Hedefi düzenle"><Pencil className="w-4 h-4" /></button>
+          {me?.is_admin && <button onClick={() => setGoalOpen(true)} className="p-2 rounded-xl bg-white/10 hover:bg-white/20" title="Hedefi düzenle"><Pencil className="w-4 h-4" /></button>}
         </div>
         <div className="mt-4 h-3 bg-white/10 rounded-full overflow-hidden" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}>
           <div className="h-full bg-emerald-400 rounded-full transition-all" style={{ width: `${pct}%` }} />
@@ -51,6 +51,12 @@ export default function AgencyDashboard({ me, staff, onNavigate }) {
         </div>
         {goal.setup > 0 && <button onClick={() => onNavigate('clients')} className="mt-3 text-xs text-amber-300 hover:underline">{goal.setup} yeni sözleşme kurulum bekliyor (paket & ekip ataması) →</button>}
       </div>
+
+      {pendingAppointments > 0 && (
+        <button onClick={() => onNavigate('appointments')} className="w-full text-left text-sm bg-indigo-50 border border-indigo-200 text-indigo-800 rounded-xl px-4 py-3 flex items-center gap-2">
+          <CalendarDays className="w-4 h-4" /> <b>{pendingAppointments}</b> yeni satış randevusu planlanmayı bekliyor. Randevular ekranına git →
+        </button>
+      )}
 
       {/* Özet kutucuklar */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
@@ -82,13 +88,14 @@ export default function AgencyDashboard({ me, staff, onNavigate }) {
                       <td className="py-2.5"><div className="flex items-center gap-2"><Avatar name={u.name} id={u.id} size="w-7 h-7 text-[10px]" /><div><p className="font-semibold text-slate-800 leading-tight">{u.name}</p><p className="text-[11px] text-slate-400">{u.role || (u.is_admin ? 'Yönetici' : '')}</p></div></div></td>
                       <td className="text-center">
                         <span className="font-bold text-slate-800">{u.today}</span>
+                        {u.calls && (u.calls.today > 0 || u.panel_role === 'pazarlama') && <span className="block text-[10px] font-semibold text-emerald-700">{u.calls.today} arama · {u.calls.apptToday} randevu</span>}
                         {u.contentToday?.planned > 0 && <span className={`block text-[10px] font-semibold ${u.contentToday.done >= u.contentToday.planned ? 'text-emerald-600' : 'text-violet-600'}`}>{u.contentToday.done}/{u.contentToday.planned} içerik</span>}
                       </td>
                       <td className="text-center">{u.overdue ? <span className="inline-flex items-center gap-1 text-rose-600 font-bold"><AlertTriangle className="w-3.5 h-3.5" />{u.overdue}</span> : <span className="text-slate-300">0</span>}</td>
                       <td className="text-center text-slate-600">{u.upcoming}</td>
                       <td className="text-center">
                         <span className="font-bold text-emerald-700">{u.doneWeek + u.contentWeek}</span>
-                        <span className="block text-[10px] text-slate-400">{[...Object.entries(u.doneByType).map(([k, n]) => `${n} ${TASK_TYPES[k]?.short.toLowerCase()}`), u.contentWeek ? `${u.contentWeek} paylaşım` : null].filter(Boolean).join(' · ')}</span>
+                        <span className="block text-[10px] text-slate-400">{[...Object.entries(u.doneByType).map(([k, n]) => `${n} ${TASK_TYPES[k]?.short.toLowerCase()}`), u.contentWeek ? `${u.contentWeek} paylaşım` : null, u.calls?.apptWeek ? `${u.calls.apptWeek} randevu` : null].filter(Boolean).join(' · ')}</span>
                       </td>
                       <td className="text-[11px] text-slate-500">{[u.clients.pr && `${u.clients.pr} ziyaret`, u.clients.shoot && `${u.clients.shoot} çekim`, u.clients.editor && `${u.clients.editor} editörlük`].filter(Boolean).join(' · ') || '—'}</td>
                     </tr>
@@ -134,7 +141,7 @@ export default function AgencyDashboard({ me, staff, onNavigate }) {
           <Panel title="Satış hunisi (aday işletmeler)" icon={Target}>
             <div className="space-y-1.5">
               {[['yeni', 'Yeni aday'], ['arandi', 'Arandı'], ['randevu', 'Randevu alındı'], ['gorusuldu', 'Görüşüldü'], ['teklif', 'Teklif / düşünüyor'], ['sozlesme', 'Sözleşme imzalandı'], ['olumsuz', 'Olumsuz']].map(([k, label]) => (
-                <button key={k} onClick={() => onNavigate('sales')} className="w-full flex items-center justify-between text-xs px-3 py-2 rounded-xl bg-slate-50 hover:bg-slate-100">
+                <button key={k} onClick={() => onNavigate('appointments')} className="w-full flex items-center justify-between text-xs px-3 py-2 rounded-xl bg-slate-50 hover:bg-slate-100">
                   <span className="text-slate-600">{label}</span>
                   <span className={`font-bold ${k === 'sozlesme' ? 'text-emerald-600' : k === 'olumsuz' ? 'text-slate-400' : 'text-slate-900'}`}>{funnel[k] || 0}</span>
                 </button>

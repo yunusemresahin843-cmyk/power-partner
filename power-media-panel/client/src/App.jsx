@@ -1,25 +1,45 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { LayoutDashboard, Sun, CalendarDays, Building2, Film, Handshake, Users, LogOut, KeyRound } from 'lucide-react';
+import { LayoutDashboard, Sun, CalendarDays, Building2, Film, Users, LogOut, KeyRound, Camera, PhoneCall, CalendarCheck, Settings, ListChecks } from 'lucide-react';
 import LoginScreen from './components/LoginScreen';
 import AgencyDashboard from './components/AgencyDashboard';
 import AgencyToday from './components/AgencyToday';
 import WeekPlan from './components/WeekPlan';
 import ClientsView from './components/ClientsView';
-import ContentBoard from './components/ContentBoard';
-import ProspectsView from './components/ProspectsView';
-import TeamView from './components/TeamView';
+import TeamView, { PANEL_ROLES } from './components/TeamView';
+import EditorDay from './components/EditorDay';
+import ContentTracker from './components/ContentTracker';
+import ShootCalendar from './components/ShootCalendar';
+import CallScreen from './components/CallScreen';
+import AppointmentsView from './components/AppointmentsView';
+import SettingsView from './components/SettingsView';
 import { Avatar, Modal, Field, inputCls, btnPrimary, btnGhost, errMsg, useToast } from './components/shared';
 import { SESSION_KEY, USER_KEY, getAgencyMeta, getMe, logout, changeMyPassword } from './api';
 
-const TABS = [
-  { id: 'ops', label: 'Yönetim Paneli', short: 'Panel', icon: LayoutDashboard, admin: true },
-  { id: 'today', label: 'Bugünüm', short: 'Bugün', icon: Sun },
-  { id: 'plan', label: 'Haftalık Plan', short: 'Plan', icon: CalendarDays },
-  { id: 'clients', label: 'Müşteriler', short: 'Müşteri', icon: Building2 },
-  { id: 'content', label: 'İçerik Takibi', short: 'İçerik', icon: Film },
-  { id: 'sales', label: 'Satış Adayları', short: 'Satış', icon: Handshake },
-  { id: 'team', label: 'Ekip', short: 'Ekip', icon: Users, admin: true }
-];
+const TAB_DEFS = {
+  ops: { label: 'Yönetim Paneli', short: 'Panel', icon: LayoutDashboard },
+  today: { label: 'Bugünüm', short: 'Bugün', icon: Sun },
+  posts: { label: 'Paylaşımlarım', short: 'Paylaşım', icon: ListChecks },
+  content: { label: 'İçerik Takibi', short: 'İçerik', icon: Film },
+  shoots: { label: 'Çekim Takvimi', short: 'Çekim', icon: Camera },
+  search: { label: 'Arama Ekranı', short: 'Arama', icon: PhoneCall },
+  appointments: { label: 'Randevular', short: 'Randevu', icon: CalendarCheck },
+  clients: { label: 'Müşteriler', short: 'Müşteri', icon: Building2 },
+  plan: { label: 'Haftalık Plan', short: 'Plan', icon: CalendarDays },
+  team: { label: 'Ekip', short: 'Ekip', icon: Users },
+  settings: { label: 'Ayarlar', short: 'Ayarlar', icon: Settings }
+};
+
+// Her rol yalnızca kendi işine ait ekranları görür (ilk sekme açılış ekranıdır)
+const ROLE_TABS = {
+  yonetici: ['ops', 'content', 'shoots', 'appointments', 'search', 'clients', 'plan', 'team', 'settings'],
+  mudur: ['today', 'ops', 'content', 'shoots', 'appointments', 'clients', 'plan'],
+  editor: ['posts'],
+  kameraman: ['shoots'],
+  pazarlama: ['search', 'appointments'],
+  personel: ['today', 'plan']
+};
+
+const tabsFor = (user) => (ROLE_TABS[user?.panel_role] || ROLE_TABS[user?.is_admin ? 'yonetici' : 'personel']).map(id => ({ id, ...TAB_DEFS[id] }));
 
 function readStoredUser() {
   try {
@@ -32,7 +52,7 @@ function readStoredUser() {
 
 export default function App() {
   const [me, setMe] = useState(readStoredUser);
-  const [tab, setTab] = useState(() => (readStoredUser()?.is_admin ? 'ops' : 'today'));
+  const [tab, setTab] = useState(() => tabsFor(readStoredUser())[0].id);
   const [staff, setStaff] = useState([]);
   const [goal, setGoal] = useState(null);
   const [pwOpen, setPwOpen] = useState(false);
@@ -62,7 +82,7 @@ export default function App() {
   const onLogin = (user, token) => {
     localStorage.setItem(SESSION_KEY, token);
     localStorage.setItem(USER_KEY, JSON.stringify(user));
-    setTab(user.is_admin ? 'ops' : 'today');
+    setTab(tabsFor(user)[0].id);
     setMe(user);
   };
 
@@ -72,8 +92,9 @@ export default function App() {
 
   if (!me) return <LoginScreen onLogin={onLogin} />;
 
-  const tabs = TABS.filter(t => !t.admin || me.is_admin);
-  const active = tabs.some(t => t.id === tab) ? tab : 'today';
+  const tabs = tabsFor(me);
+  const active = tabs.some(t => t.id === tab) ? tab : tabs[0].id;
+  const roleLabel = PANEL_ROLES[me.panel_role]?.label || (me.is_admin ? 'Yönetici' : 'Personel');
   const goalSummary = goal && { ...goal };
 
   return (
@@ -103,7 +124,7 @@ export default function App() {
             <Avatar name={me.name} id={me.id} size="w-9 h-9 text-xs" />
             <div className="min-w-0 flex-1">
               <p className="text-sm font-bold truncate">{me.name}</p>
-              <p className="text-[11px] text-white/50 truncate">{me.role || (me.is_admin ? 'Yönetici' : 'Personel')}</p>
+              <p className="text-[11px] text-white/50 truncate">{roleLabel}{me.role && me.role !== roleLabel ? ` · ${me.role}` : ''}</p>
             </div>
           </div>
           <div className="grid grid-cols-2 gap-1.5 mt-1">
@@ -119,6 +140,7 @@ export default function App() {
           <div className="flex items-center gap-2">
             <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-indigo-500 to-fuchsia-500 flex items-center justify-center font-black">P</div>
             <span className="font-extrabold">Power Media</span>
+            <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-white/10 text-white/70">{roleLabel}</span>
           </div>
           <div className="flex items-center gap-1">
             <button onClick={() => setPwOpen(true)} className="p-2 rounded-lg hover:bg-white/10" aria-label="Şifre değiştir"><KeyRound className="w-4 h-4" /></button>
@@ -127,18 +149,22 @@ export default function App() {
         </div>
       </header>
 
-      <main className="max-w-7xl mx-auto px-3 sm:px-6 py-4 sm:py-6 pb-24 lg:pb-8">
+      <main className={`max-w-7xl mx-auto px-3 sm:px-6 py-4 sm:py-6 ${tabs.length > 1 ? 'pb-24' : 'pb-8'} lg:pb-8`}>
         {active === 'ops' && <AgencyDashboard me={me} staff={staff} onNavigate={setTab} />}
         {active === 'today' && <AgencyToday me={me} staff={staff} onNavigate={setTab} />}
         {active === 'plan' && <WeekPlan me={me} staff={staff} />}
         {active === 'clients' && <ClientsView me={me} staff={staff} />}
-        {active === 'content' && <ContentBoard me={me} />}
-        {active === 'sales' && <ProspectsView me={me} staff={staff} goal={goalSummary} />}
+        {active === 'content' && <ContentTracker me={me} />}
+        {active === 'posts' && <EditorDay me={me} staff={staff} />}
+        {active === 'shoots' && <ShootCalendar me={me} staff={staff} />}
+        {active === 'search' && <CallScreen me={me} />}
+        {active === 'appointments' && <AppointmentsView me={me} staff={staff} goal={goalSummary} />}
         {active === 'team' && <TeamView me={me} onStaffChanged={loadMeta} />}
+        {active === 'settings' && <SettingsView />}
       </main>
 
       {/* Mobil alt menü */}
-      <nav className="lg:hidden fixed bottom-0 inset-x-0 z-40 bg-white border-t border-slate-200 flex overflow-x-auto scrollbar-none" style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}>
+      {tabs.length > 1 && <nav className="lg:hidden fixed bottom-0 inset-x-0 z-40 bg-white border-t border-slate-200 flex overflow-x-auto scrollbar-none" style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}>
         {tabs.map(t => {
           const Icon = t.icon;
           return (
@@ -148,7 +174,7 @@ export default function App() {
             </button>
           );
         })}
-      </nav>
+      </nav>}
 
       {pwOpen && <PasswordModal onClose={() => setPwOpen(false)} />}
     </div>

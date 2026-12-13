@@ -1,7 +1,7 @@
 const express = require('express');
 const router = express.Router();
 const db = require('../db');
-const { requireAdmin } = require('../auth');
+const { requireAdmin, requireManager, requireRoles } = require('../auth');
 
 // ==========================================
 // TARİH YARDIMCILARI (Europe/Istanbul)
@@ -110,10 +110,10 @@ async function ensureRoutineTasks(force = false) {
       const next = c[cfg.nextCol];
       if (!next || next > horizon || openSet.has(`${c.id}:${type}`)) continue;
       inserts.push({
-        sql: `INSERT INTO tasks (client_id, type, title, location, assigned_user_id, due_date, status, origin)
-              SELECT ?, ?, ?, ?, ?, ?, 'bekliyor', 'rutin'
+        sql: `INSERT INTO tasks (client_id, type, title, location, assigned_user_id, due_date, due_time, status, origin)
+              SELECT ?, ?, ?, ?, ?, ?, ?, 'bekliyor', 'rutin'
               WHERE NOT EXISTS (SELECT 1 FROM tasks WHERE client_id = ? AND type = ? AND origin = 'rutin' AND status = 'bekliyor')`,
-        args: [c.id, type, `${type === 'ziyaret' ? 'Rutin Ziyaret' : 'Rutin Çekim'} — ${c.name}`, c.address || c.district || null, c[cfg.userCol] || null, next, c.id, type]
+        args: [c.id, type, `${type === 'ziyaret' ? 'Rutin Ziyaret' : 'Rutin Çekim'} — ${c.name}`, c.address || c.district || null, c[cfg.userCol] || null, next, type === 'cekim' ? (c.shoot_time || null) : null, c.id, type]
       });
     }
   }
@@ -173,7 +173,7 @@ function hydrateTask(t) {
 
 function canEditTask(user, task) {
   if (!user || !task) return false;
-  if (user.is_admin) return true;
+  if (user.is_manager) return true;
   const uid = Number(user.id);
   return Number(task.assigned_user_id) === uid || Number(task.created_by) === uid || !task.assigned_user_id;
 }
@@ -189,7 +189,7 @@ async function getSetting(key, fallback) {
 router.get('/meta', async (req, res) => {
   try {
     const [staff, target, deadline, goalRow] = await Promise.all([
-      db.all('SELECT id, name, username, role, is_admin FROM users WHERE active = 1 ORDER BY name COLLATE NOCASE'),
+      db.all('SELECT id, name, username, role, is_admin, panel_role FROM users WHERE active = 1 ORDER BY name COLLATE NOCASE'),
       getSetting('agency_goal_target', '30'),
       getSetting('agency_goal_deadline', `${todayTR().slice(0, 4)}-12-31`),
       db.get(`SELECT COUNT(*) AS n FROM clients WHERE status IN ${GOAL_STATUSES}`)
@@ -245,6 +245,7 @@ const CLIENT_FIELDS = {
   shoot_interval_days: v => Math.min(90, Math.max(1, toInt(v, 14))),
   next_visit_date: toDate,
   next_shoot_date: toDate,
+  shoot_time: v => (typeof v === 'string' && /^\d{2}:\d{2}$/.test(v) ? v : null),
   pr_user_id: v => toInt(v),
   shoot_user_id: v => toInt(v),
   editor_user_id: v => toInt(v),
@@ -294,10 +295,14 @@ router.get('/clients', async (req, res) => {
       LEFT JOIN users eu ON eu.id = c.editor_user_id
     `;
     const args = [];
-    if (status && status !== 'hepsi') {
-      sql += ' WHERE c.status = ?';
-      args.push(status);
+    const where = [];
+    if (status && status !== 'hepsi') { where.push('c.status = ?'); args.push(status); }
+    // Personel yalnızca kendisine atanmış müşterileri görür
+    if (!req.user.is_manager) {
+      where.push('(c.pr_user_id = ? OR c.shoot_user_id = ? OR c.editor_user_id = ?)');
+      args.push(req.user.id, req.user.id, req.user.id);
     }
+    if (where.length) sql += ` WHERE ${where.join(' AND ')}`;
     sql += ` ORDER BY CASE c.status WHEN 'kurulum' THEN 0 WHEN 'aktif' THEN 1 WHEN 'donduruldu' THEN 2 ELSE 3 END, c.name COLLATE NOCASE`;
     const clients = await db.all(sql, ...args);
     const stats = await clientStats(clients.map(c => c.id));
@@ -323,6 +328,10 @@ router.get('/clients/:id', async (req, res) => {
       LEFT JOIN users eu ON eu.id = c.editor_user_id
       WHERE c.id = ?`, req.params.id);
     if (!client) return res.status(404).json({ error: 'Müşteri bulunamadı.' });
+    const uid = Number(req.user.id);
+    if (!req.user.is_manager && ![client.pr_user_id, client.shoot_user_id, client.editor_user_id].map(Number).includes(uid)) {
+      return res.status(403).json({ error: 'Bu müşteriyi görme yetkiniz yok.' });
+    }
 
     const [tasks, logs, stats] = await Promise.all([
       db.all(`${TASK_SELECT} WHERE t.client_id = ?
@@ -379,7 +388,7 @@ async function createClientRecord(fields, user) {
   return result.lastInsertRowid;
 }
 
-router.post('/clients', requireAdmin, async (req, res) => {
+router.post('/clients', requireManager, async (req, res) => {
   try {
     const id = await createClientRecord(pickClientFields(req.body), req.user);
     await ensureRoutineTasks(true);
@@ -391,7 +400,7 @@ router.post('/clients', requireAdmin, async (req, res) => {
 });
 
 // Tüm (veya seçili) aktif müşterilerin paylaşım günlerini tek seferde değiştir
-router.put('/content/posting-days', requireAdmin, async (req, res) => {
+router.put('/content/posting-days', requireManager, async (req, res) => {
   try {
     const days = parsePostingDays(req.body.days);
     if (!days.length) return res.status(400).json({ error: 'En az bir gün seçin.' });
@@ -405,7 +414,7 @@ router.put('/content/posting-days', requireAdmin, async (req, res) => {
   }
 });
 
-router.put('/clients/:id', requireAdmin, async (req, res) => {
+router.put('/clients/:id', requireManager, async (req, res) => {
   try {
     const existing = await db.get('SELECT * FROM clients WHERE id = ?', req.params.id);
     if (!existing) return res.status(404).json({ error: 'Müşteri bulunamadı.' });
@@ -440,6 +449,9 @@ router.put('/clients/:id', requireAdmin, async (req, res) => {
       if (cfg.nextCol in fields && fields[cfg.nextCol] && fields[cfg.nextCol] !== existing[cfg.nextCol]) {
         stmts.push({ sql: `UPDATE tasks SET due_date = ?, updated_at = CURRENT_TIMESTAMP WHERE client_id = ? AND type = ? AND origin = 'rutin' AND status = 'bekliyor'`, args: [fields[cfg.nextCol], existing.id, type] });
       }
+    }
+    if ('shoot_time' in fields && fields.shoot_time !== existing.shoot_time) {
+      stmts.push({ sql: `UPDATE tasks SET due_time = ?, updated_at = CURRENT_TIMESTAMP WHERE client_id = ? AND type = 'cekim' AND origin = 'rutin' AND status = 'bekliyor'`, args: [fields.shoot_time, existing.id] });
     }
     if ('editor_user_id' in fields && fields.editor_user_id !== existing.editor_user_id) {
       stmts.push({ sql: `UPDATE tasks SET assigned_user_id = ? WHERE client_id = ? AND type = 'icerik' AND status = 'bekliyor' AND (assigned_user_id IS NULL OR assigned_user_id = ?)`, args: [fields.editor_user_id, existing.id, existing.editor_user_id] });
@@ -482,7 +494,7 @@ router.get('/tasks', async (req, res) => {
     const { scope, user_id, from, to, status, client_id, type } = req.query;
     const where = [];
     const args = [];
-    if (scope === 'mine') { where.push('t.assigned_user_id = ?'); args.push(req.user.id); }
+    if (scope === 'mine' || !req.user.is_manager) { where.push('t.assigned_user_id = ?'); args.push(req.user.id); }
     else if (user_id === 'none') { where.push('t.assigned_user_id IS NULL'); }
     else if (user_id) { where.push('t.assigned_user_id = ?'); args.push(toInt(user_id)); }
     if (isDate(from)) { where.push('t.due_date >= ?'); args.push(from); }
@@ -578,7 +590,7 @@ router.post('/tasks', async (req, res) => {
     if (!f.title) f.title = `${TASK_TYPES[f.type].label}${client ? ` — ${client.name}` : ''}`;
     if (!f.location && client) f.location = client.address || client.district || null;
 
-    const origin = req.user.is_admin ? 'manuel' : 'talep';
+    const origin = req.user.is_manager ? 'manuel' : 'talep';
     const cols = [...Object.keys(f), 'origin', 'created_by', 'status'];
     const vals = [...Object.values(f), origin, req.user.id, 'bekliyor'];
     const result = await db.run(
@@ -599,7 +611,12 @@ router.put('/tasks/:id', async (req, res) => {
 
     const f = pickTaskFields(req.body);
     // Personel başkasına devredebilir ama tür ve müşteri yalnızca yöneticide değişir
-    if (!req.user.is_admin) { delete f.type; delete f.client_id; }
+    if (!req.user.is_manager) { delete f.type; delete f.client_id; }
+    // Çekim takvimini müdür/yönetici belirler; kameraman tarih ve kişi değiştiremez
+    if (!req.user.is_manager && req.user.panel_role === 'kameraman' && task.type === 'cekim' &&
+        (('due_date' in f && f.due_date !== task.due_date) || ('assigned_user_id' in f && f.assigned_user_id !== task.assigned_user_id))) {
+      return res.status(403).json({ error: 'Çekim tarihini müdür belirler. Değişiklik için Ilgın Hanım ile görüşün.' });
+    }
     if (f.title === null) delete f.title;
     const cols = Object.keys(f);
     if (cols.length) {
@@ -756,7 +773,7 @@ router.delete('/tasks/:id', async (req, res) => {
   try {
     const task = await db.get('SELECT * FROM tasks WHERE id = ?', req.params.id);
     if (!task) return res.status(404).json({ error: 'Görev bulunamadı.' });
-    if (!req.user.is_admin && Number(task.created_by) !== Number(req.user.id)) {
+    if (!req.user.is_manager && Number(task.created_by) !== Number(req.user.id)) {
       return res.status(403).json({ error: 'Yalnızca yönetici veya görevi oluşturan silebilir.' });
     }
     await db.run('DELETE FROM tasks WHERE id = ?', task.id);
@@ -805,7 +822,8 @@ async function buildContentBoard(refDate) {
     const expectedThroughYesterday = Math.min(feedTarget, Math.floor(countable.filter(d => d < today).length * perDay + 1e-9));
     const expectedThroughToday = Math.min(feedTarget, Math.ceil(countable.filter(d => d <= today).length * perDay - 1e-9));
     const todayPlanned = postingDays.includes(isoWeekday(today)) && today >= ws && today <= we;
-    const todayDone = myLogs.some(l => l.log_date === today && (l.content_type === 'post' || l.content_type === 'reels'));
+    // Bugün herhangi bir tür (Reels / Story / Gönderi) işaretlendiyse paylaşım yapıldı sayılır
+    const todayDone = myLogs.some(l => l.log_date === today);
     const deficit = Math.max(0, expectedThroughYesterday - feedDone);
 
     let state = 'tamam';
@@ -828,10 +846,12 @@ async function buildContentBoard(refDate) {
   return { weekStart: ws, weekEnd: we, today, days, rows };
 }
 
-router.get('/content/board', async (req, res) => {
+router.get('/content/board', requireRoles('editor'), async (req, res) => {
   try {
     const ref = isDate(req.query.date) ? req.query.date : todayTR();
-    res.json(await buildContentBoard(ref));
+    const board = await buildContentBoard(ref);
+    if (!req.user.is_manager) board.rows = board.rows.filter(r => Number(r.editor_user_id) === Number(req.user.id));
+    res.json(board);
   } catch (err) {
     res.status(500).json({ error: err.message });
   }
@@ -845,11 +865,14 @@ router.post('/content/log', async (req, res) => {
     const today = todayTR();
     let logDate = toDate(req.body.log_date) || today;
     if (logDate > today) return res.status(400).json({ error: 'İleri tarihli paylaşım işaretlenemez.' });
-    if (!req.user.is_admin && logDate < addDays(today, -7)) {
+    if (!req.user.is_manager && logDate < addDays(today, -7)) {
       return res.status(400).json({ error: 'En fazla 7 gün geriye işaret koyabilirsiniz.' });
     }
-    const client = await db.get('SELECT id FROM clients WHERE id = ?', clientId);
+    const client = await db.get('SELECT id, editor_user_id FROM clients WHERE id = ?', clientId);
     if (!client) return res.status(404).json({ error: 'Müşteri bulunamadı.' });
+    if (!req.user.is_manager && Number(client.editor_user_id) !== Number(req.user.id)) {
+      return res.status(403).json({ error: 'Bu müşterinin editörü siz değilsiniz.' });
+    }
     const result = await db.run(
       'INSERT INTO content_logs (client_id, log_date, content_type, user_id, note, link) VALUES (?, ?, ?, ?, ?, ?)',
       clientId, logDate, type, req.user.id, str(req.body.note, 1000), str(req.body.link, 1000)
@@ -864,7 +887,7 @@ router.delete('/content/log/:id', async (req, res) => {
   try {
     const log = await db.get('SELECT * FROM content_logs WHERE id = ?', req.params.id);
     if (!log) return res.status(404).json({ error: 'Kayıt bulunamadı.' });
-    if (!req.user.is_admin && Number(log.user_id) !== Number(req.user.id)) {
+    if (!req.user.is_manager && Number(log.user_id) !== Number(req.user.id)) {
       return res.status(403).json({ error: 'Yalnızca kendi işaretinizi geri alabilirsiniz.' });
     }
     await db.run('DELETE FROM content_logs WHERE id = ?', log.id);
@@ -874,10 +897,207 @@ router.delete('/content/log/:id', async (req, res) => {
   }
 });
 
+
+// ==========================================
+// EDİTÖR GÜNLÜK LİSTESİ (her müşteri için Reels / Story / Gönderi tiki)
+// ==========================================
+const CONTENT_TYPES = ['reels', 'story', 'post'];
+const utcToTRTime = (ts) => (ts ? new Date(`${String(ts).replace(' ', 'T')}Z`).toLocaleTimeString('en-GB', { timeZone: TZ, hour: '2-digit', minute: '2-digit' }) : null);
+
+async function buildContentDay(date, editorId = null, historyDays = 0) {
+  const args = [];
+  let where = `c.status = 'aktif'`;
+  if (editorId) { where += ' AND c.editor_user_id = ?'; args.push(editorId); }
+  const from = addDays(date, -historyDays);
+  const [clients, logs, openTasks, shoots] = await Promise.all([
+    db.all(`SELECT c.id, c.name, c.instagram, c.drive_link, c.posting_days, c.editor_user_id, u.name AS editor_name
+            FROM clients c LEFT JOIN users u ON u.id = c.editor_user_id
+            WHERE ${where} ORDER BY c.name COLLATE NOCASE`, ...args),
+    db.all(`SELECT l.id, l.client_id, l.log_date, l.content_type, l.user_id, l.created_at, u.name AS user_name
+            FROM content_logs l LEFT JOIN users u ON u.id = l.user_id
+            WHERE l.log_date BETWEEN ? AND ? ORDER BY l.id`, from, date),
+    db.all(`SELECT id, client_id, title, description, due_date FROM tasks
+            WHERE type = 'icerik' AND status = 'bekliyor' AND client_id IS NOT NULL AND (due_date IS NULL OR due_date <= ?)
+            ORDER BY due_date`, addDays(date, 3)),
+    db.all(`SELECT client_id, drive_link, MAX(completed_at) AS last FROM tasks
+            WHERE type = 'cekim' AND status = 'tamamlandi' AND drive_link IS NOT NULL GROUP BY client_id`)
+  ]);
+  const shootMap = Object.fromEntries(shoots.map(r => [r.client_id, r]));
+  const weekday = isoWeekday(date);
+
+  const rows = clients.map(c => {
+    const dayLogs = logs.filter(l => l.client_id === c.id && l.log_date === date);
+    const types = {};
+    for (const t of CONTENT_TYPES) {
+      const list = dayLogs.filter(l => l.content_type === t);
+      types[t] = list.length ? { count: list.length, at: utcToTRTime(list[list.length - 1].created_at), by: list[list.length - 1].user_name } : null;
+    }
+    const lastLog = dayLogs[dayLogs.length - 1];
+    const history = historyDays
+      ? Array.from({ length: historyDays + 1 }, (_, i) => {
+        const d = addDays(from, i);
+        return { date: d, types: [...new Set(logs.filter(l => l.client_id === c.id && l.log_date === d).map(l => l.content_type))] };
+      })
+      : undefined;
+    return {
+      id: c.id, name: c.name, instagram: c.instagram,
+      drive_link: shootMap[c.id]?.drive_link || c.drive_link || null,
+      last_shoot: shootMap[c.id]?.last || null,
+      editor_user_id: c.editor_user_id, editor_name: c.editor_name,
+      planned: parsePostingDays(c.posting_days).includes(weekday),
+      types,
+      done: dayLogs.length > 0,
+      lastAt: lastLog ? utcToTRTime(lastLog.created_at) : null,
+      tasks: openTasks.filter(t => t.client_id === c.id),
+      history
+    };
+  });
+
+  const summarize = (list) => ({
+    total: list.length,
+    done: list.filter(r => r.done).length,
+    planned: list.filter(r => r.planned).length,
+    byType: Object.fromEntries(CONTENT_TYPES.map(t => [t, list.filter(r => r.types[t]).length])),
+    lastAt: list.map(r => r.lastAt).filter(Boolean).sort().pop() || null
+  });
+
+  const editorIds = [...new Set(rows.map(r => r.editor_user_id || 0))];
+  const editors = editorIds.map(id => {
+    const list = rows.filter(r => (r.editor_user_id || 0) === id);
+    return { editor_user_id: id || null, editor_name: list[0]?.editor_name || 'Editör atanmamış', ...summarize(list) };
+  });
+  return { date, today: todayTR(), rows, summary: summarize(rows), editors };
+}
+
+function clampContentDate(user, raw) {
+  const today = todayTR();
+  let date = toDate(raw) || today;
+  if (date > today) date = today;
+  if (!user.is_manager && date < addDays(today, -7)) date = addDays(today, -7);
+  return date;
+}
+
+// Editörün kendi listesi (yönetici/müdür user_id ile önizleyebilir)
+router.get('/editor/day', requireRoles('editor'), async (req, res) => {
+  try {
+    const date = clampContentDate(req.user, req.query.date);
+    const editorId = req.user.is_manager ? (toInt(req.query.user_id) || req.user.id) : req.user.id;
+    const day = await buildContentDay(date, editorId);
+    const tasks = (await db.all(`${TASK_SELECT} WHERE t.assigned_user_id = ? AND t.status = 'bekliyor' AND t.client_id IS NULL
+                                 AND (t.due_date IS NULL OR t.due_date <= ?) ORDER BY t.due_date`, editorId, addDays(date, 3))).map(hydrateTask);
+    res.json({ ...day, otherTasks: tasks });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// Tek dokunuşla işaretle / kaldır
+router.post('/content/toggle', requireRoles('editor'), async (req, res) => {
+  try {
+    const clientId = toInt(req.body.client_id);
+    const type = CONTENT_TYPES.includes(req.body.content_type) ? req.body.content_type : null;
+    if (!clientId || !type) return res.status(400).json({ error: 'Müşteri ve içerik türü zorunludur.' });
+    const today = todayTR();
+    const date = toDate(req.body.date) || today;
+    if (date > today) return res.status(400).json({ error: 'İleri tarihli paylaşım işaretlenemez.' });
+    if (!req.user.is_manager && date < addDays(today, -7)) return res.status(400).json({ error: 'En fazla 7 gün geriye işaret koyabilirsiniz.' });
+    const client = await db.get('SELECT id, editor_user_id FROM clients WHERE id = ?', clientId);
+    if (!client) return res.status(404).json({ error: 'Müşteri bulunamadı.' });
+    if (!req.user.is_manager && Number(client.editor_user_id) !== Number(req.user.id)) {
+      return res.status(403).json({ error: 'Bu müşterinin editörü siz değilsiniz.' });
+    }
+    if (req.body.on) {
+      await db.run(`INSERT INTO content_logs (client_id, log_date, content_type, user_id)
+                    SELECT ?, ?, ?, ? WHERE NOT EXISTS (SELECT 1 FROM content_logs WHERE client_id = ? AND log_date = ? AND content_type = ?)`,
+        clientId, date, type, req.user.id, clientId, date, type);
+    } else {
+      await db.run('DELETE FROM content_logs WHERE client_id = ? AND log_date = ? AND content_type = ?', clientId, date, type);
+    }
+    res.json({ success: true });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// Yönetici / müdür: günlük paylaşım takibi (+ son 7 gün)
+router.get('/content/day', requireManager, async (req, res) => {
+  try {
+    const date = clampContentDate(req.user, req.query.date);
+    res.json(await buildContentDay(date, toInt(req.query.user_id), 6));
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// ==========================================
+// ÇEKİM TAKVİMİ (müdür planlar, kameraman görür)
+// ==========================================
+router.get('/shoots', requireRoles('kameraman'), async (req, res) => {
+  try {
+    await ensureRoutineTasks();
+    const today = todayTR();
+    const from = toDate(req.query.from) || addDays(today, -7);
+    let to = toDate(req.query.to) || addDays(today, 35);
+    if (diffDays(to, from) > 120) to = addDays(from, 120);
+    const mineOnly = !req.user.is_manager;
+    const uid = req.user.id;
+    const filterUser = mineOnly ? uid : toInt(req.query.user_id);
+
+    const [taskRows, clients, lastShoots, openRoutine] = await Promise.all([
+      db.all(`${TASK_SELECT} WHERE t.type = 'cekim' AND t.status != 'iptal'
+              AND ((t.due_date BETWEEN ? AND ?) OR (t.status = 'bekliyor' AND t.due_date < ?))
+              ${filterUser ? 'AND (t.assigned_user_id = ? OR (t.assigned_user_id IS NULL AND c.shoot_user_id = ?))' : ''}
+              ORDER BY t.due_date, t.due_time IS NULL, t.due_time`, from, to, today, ...(filterUser ? [filterUser, filterUser] : [])),
+      db.all(`SELECT c.id, c.name, c.district, c.address, c.contact_name, c.contact_phone, c.instagram, c.drive_link,
+                     c.shoot_user_id, c.next_shoot_date, c.shoot_time, c.shoot_interval_days, c.status, u.name AS shoot_name
+              FROM clients c LEFT JOIN users u ON u.id = c.shoot_user_id
+              WHERE c.status = 'aktif' ${filterUser ? 'AND c.shoot_user_id = ?' : ''}
+              ORDER BY c.name COLLATE NOCASE`, ...(filterUser ? [filterUser] : [])),
+      db.all(`SELECT client_id, MAX(completed_at) AS last FROM tasks WHERE type = 'cekim' AND status = 'tamamlandi' GROUP BY client_id`),
+      db.all(`SELECT client_id, due_date FROM tasks WHERE type = 'cekim' AND origin = 'rutin' AND status = 'bekliyor'`)
+    ]);
+    const lastMap = Object.fromEntries(lastShoots.map(r => [r.client_id, r.last]));
+    const routineMap = Object.fromEntries(openRoutine.map(r => [r.client_id, r.due_date]));
+    const tasks = taskRows.map(hydrateTask);
+
+    // Rutin döngüden ileriye dönük tahmini çekim günleri
+    const projected = [];
+    for (const c of clients) {
+      const interval = c.shoot_interval_days || 14;
+      const taskDate = routineMap[c.id];
+      let d = taskDate || c.next_shoot_date;
+      if (!d) continue;
+      for (let i = 0; i < 40 && d <= to; i++) {
+        // Açık rutin görev varsa ilk tarih zaten görev olarak takvimde; tahmin bir sonrakinden başlar
+        if (!(taskDate && i === 0) && d >= from) {
+          projected.push({ client_id: c.id, client_name: c.name, date: d, time: c.shoot_time || null, shoot_user_id: c.shoot_user_id, shoot_name: c.shoot_name, editable: !taskDate && i === 0 });
+        }
+        d = skipSunday(addDays(d < today ? today : d, interval));
+      }
+    }
+
+    res.json({
+      today, from, to,
+      tasks,
+      projected,
+      clients: clients.map(c => {
+        const next = tasks.find(t => t.client_id === c.id && t.status === 'bekliyor');
+        return {
+          ...c,
+          last_shoot: lastMap[c.id] || null,
+          next_task: next ? { id: next.id, due_date: next.due_date, due_time: next.due_time, origin: next.origin } : null
+        };
+      })
+    });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
 // ==========================================
 // YÖNETİCİ PANELİ (Genel durum, hedef, ekip performansı, riskler)
 // ==========================================
-router.get('/dashboard', requireAdmin, async (req, res) => {
+router.get('/dashboard', requireManager, async (req, res) => {
   try {
     await ensureRoutineTasks();
     const today = todayTR();
@@ -890,7 +1110,7 @@ router.get('/dashboard', requireAdmin, async (req, res) => {
 
     const [clients, staff, openTasks, weekDone, completedRecent, contentRecent, board] = await Promise.all([
       db.all(`SELECT * FROM clients`),
-      db.all(`SELECT id, name, role, username, is_admin FROM users WHERE active = 1 ORDER BY name COLLATE NOCASE`),
+      db.all(`SELECT id, name, role, username, is_admin, panel_role FROM users WHERE active = 1 ORDER BY name COLLATE NOCASE`),
       db.all(`${TASK_SELECT} WHERE t.status = 'bekliyor' AND (t.due_date IS NULL OR t.due_date <= ?) ORDER BY t.due_date`, addDays(today, 7)),
       db.all(`SELECT completed_by, type, COUNT(*) AS n FROM tasks
               WHERE status = 'tamamlandi' AND substr(completed_at, 1, 10) >= ? GROUP BY completed_by, type`, weekAgo),
@@ -900,9 +1120,14 @@ router.get('/dashboard', requireAdmin, async (req, res) => {
               ORDER BY l.id DESC LIMIT 25`),
       buildContentBoard(today)
     ]);
-    const [contentWeek, funnelRows] = await Promise.all([
+    const [contentWeek, funnelRows, callRows, pendingAppointments] = await Promise.all([
       db.all(`SELECT user_id, COUNT(*) AS n FROM content_logs WHERE log_date >= ? GROUP BY user_id`, weekAgo),
-      db.all(`SELECT status, COUNT(*) AS n FROM prospects GROUP BY status`)
+      db.all(`SELECT status, COUNT(*) AS n FROM prospects GROUP BY status`),
+      db.all(`SELECT user_id, SUM(CASE WHEN call_date = ? THEN 1 ELSE 0 END) AS today,
+                     SUM(CASE WHEN call_date = ? AND result = 'randevu' THEN 1 ELSE 0 END) AS apptToday,
+                     SUM(CASE WHEN result = 'randevu' THEN 1 ELSE 0 END) AS apptWeek
+              FROM call_logs WHERE call_date >= ? GROUP BY user_id`, today, today, weekAgo),
+      db.get(`SELECT COUNT(*) AS n FROM prospects WHERE status = 'randevu' AND COALESCE(appointment_ok, 0) = 0`)
     ]);
     const funnel = Object.fromEntries(funnelRows.map(r => [r.status, Number(r.n)]));
 
@@ -938,6 +1163,10 @@ router.get('/dashboard', requireAdmin, async (req, res) => {
         doneWeek: doneRows.reduce((s, r) => s + Number(r.n), 0),
         doneByType: Object.fromEntries(doneRows.map(r => [r.type, Number(r.n)])),
         contentWeek: Number(contentWeek.find(r => Number(r.user_id) === Number(u.id))?.n || 0),
+        calls: (() => {
+          const r = callRows.find(x => Number(x.user_id) === Number(u.id));
+          return { today: Number(r?.today || 0), apptToday: Number(r?.apptToday || 0), apptWeek: Number(r?.apptWeek || 0) };
+        })(),
         // Editörün bugünkü paylaşım işi (paylaşım günü bugün olan müşteriler)
         contentToday: (() => {
           const mine = board.rows.filter(r => Number(r.editor_user_id) === Number(u.id) && r.todayPlanned);
@@ -1005,6 +1234,7 @@ router.get('/dashboard', requireAdmin, async (req, res) => {
       },
       risks,
       funnel,
+      pendingAppointments: Number(pendingAppointments?.n || 0),
       feedback,
       activity
     });
@@ -1018,4 +1248,4 @@ setInterval(() => { ensureRoutineTasks(true).catch(e => console.warn('[Ajans] Ru
 
 module.exports = router;
 module.exports.createClientRecord = createClientRecord;
-module.exports.helpers = { todayTR, nowTR, addDays, toDate, toInt, str, isDate };
+module.exports.helpers = { todayTR, nowTR, addDays, toDate, toInt, str, isDate, diffDays };

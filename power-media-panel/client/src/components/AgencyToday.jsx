@@ -69,7 +69,7 @@ export default function AgencyToday({ me, staff, onNavigate }) {
         </div>
       </div>
 
-      {me?.is_admin && day.unassignedCount > 0 && (
+      {me?.is_manager && day.unassignedCount > 0 && (
         <button onClick={() => onNavigate?.('plan')} className="w-full text-left text-sm bg-amber-50 border border-amber-200 text-amber-800 rounded-xl px-4 py-3 flex items-center gap-2">
           <AlertTriangle className="w-4 h-4" /> {day.unassignedCount} görev kimseye atanmamış. Haftalık plandan atayın →
         </button>

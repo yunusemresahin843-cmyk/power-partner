@@ -23,7 +23,7 @@ export default function ContentBoard({ me, compact = false }) {
   const [selectedDate, setSelectedDate] = useState(today);
   const [board, setBoard] = useState(null);
   const [loading, setLoading] = useState(true);
-  const [onlyMine, setOnlyMine] = useState(!me?.is_admin);
+  const [onlyMine, setOnlyMine] = useState(!me?.is_manager);
   const [view, setView] = useState('list');
   const [busyKey, setBusyKey] = useState(null);
   const [daysOpen, setDaysOpen] = useState(false);
@@ -111,7 +111,7 @@ export default function ContentBoard({ me, compact = false }) {
           <div className="mt-3 text-xs bg-amber-50 border border-amber-200 text-amber-800 rounded-xl px-3 py-2 flex flex-wrap items-center gap-2">
             <AlertTriangle className="w-4 h-4 shrink-0" />
             <span>Bugün hiçbir müşterinin paylaşım günü değil. Her gün paylaşım yapılıyorsa paylaşım günlerini güncelleyin.</span>
-            {me?.is_admin && <button onClick={() => setDaysOpen(true)} className="ml-auto font-bold underline">Günleri düzenle</button>}
+            {me?.is_manager && <button onClick={() => setDaysOpen(true)} className="ml-auto font-bold underline">Günleri düzenle</button>}
           </div>
         )}
 
@@ -125,7 +125,7 @@ export default function ContentBoard({ me, compact = false }) {
               ))}
             </div>
           )}
-          {me?.is_admin && rows.length > 0 && (
+          {me?.is_manager && rows.length > 0 && (
             <button onClick={() => setDaysOpen(true)} className={btnGhost + ' !py-1.5 text-xs'}><CalendarCog className="w-3.5 h-3.5" />Paylaşım günleri</button>
           )}
           {mineCount > 0 && (
@@ -199,7 +199,7 @@ export default function ContentBoard({ me, compact = false }) {
                     {dayLogs.map(l => (
                       <span key={l.id} className="inline-flex items-center gap-1 text-[10px] bg-slate-100 text-slate-600 rounded-md pl-1.5 pr-0.5 py-0.5">
                         {CONTENT_TYPES[l.content_type]?.label} · {l.user_name || '—'}
-                        {(me?.is_admin || Number(l.user_id) === Number(me?.id)) && <button onClick={() => undo(l)} className="p-0.5 hover:text-rose-600" title="Geri al"><X className="w-3 h-3" /></button>}
+                        {(me?.is_manager || Number(l.user_id) === Number(me?.id)) && <button onClick={() => undo(l)} className="p-0.5 hover:text-rose-600" title="Geri al"><X className="w-3 h-3" /></button>}
                       </span>
                     ))}
                   </div>

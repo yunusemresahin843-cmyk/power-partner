@@ -49,3 +49,18 @@ Geliştirme modu (canlı yenileme): `npm run dev` → http://localhost:5174
 - Şifreler scrypt ile hash'lenir; oturumlar 30 gün geçerli rastgele anahtarlarla tutulur.
 - 5 hatalı girişte o kullanıcı adı 5 dakika kilitlenir.
 - Sosyal medya hesap şifreleri panelde **tutulmaz**; yalnızca hesap adları kaydedilir.
+
+## Rol bazlı ekranlar
+
+Her personel girişte yalnızca kendi işine ait ekranları görür (Ekip ekranından "Panel rolü" ile seçilir):
+
+| Rol | Açılış ekranı | Görebildikleri |
+|---|---|---|
+| Yönetici | Yönetim Paneli | Her şey + Ekip, Hedef, Ayarlar |
+| Müdür | Bugünüm | Panel, İçerik Takibi, Çekim Takvimi (planlar), Randevular, Müşteriler, Haftalık Plan |
+| Editör | Paylaşımlarım | Kendi işletmeleri; her biri için Reels / Story / Gönderi tiki |
+| Kameraman | Çekim Takvimi | Kendi çekimleri, takvim, çekim yaptığı işletmeler |
+| Pazarlama | Arama Ekranı | İlçe seçip Google Maps'ten kafe/restoran/bar tarama, tek tuşla arama, aldığı randevular |
+
+Google Maps taraması için yönetici **Ayarlar** ekranından Places API (New) anahtarını girer
+(veya Render'da `GOOGLE_MAPS_API_KEY` ortam değişkeni tanımlanır).

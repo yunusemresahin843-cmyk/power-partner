@@ -125,7 +125,7 @@ function ProspectFormModal({ prospect, staff, me, onClose, onSaved }) {
   const editing = Boolean(prospect?.id);
   const [form, setForm] = useState(() => ({
     name: '', sector: '', district: '', address: '', contact_name: '', phone: '', instagram: '',
-    appointment_date: '', appointment_time: '', assigned_user_id: me?.is_admin ? null : me?.id, offer_amount: '', notes: '',
+    appointment_date: '', appointment_time: '', assigned_user_id: me?.is_manager ? null : me?.id, offer_amount: '', notes: '',
     ...Object.fromEntries(Object.entries(prospect || {}).filter(([, v]) => v !== null && v !== undefined))
   }));
   const [saving, setSaving] = useState(false);
@@ -179,7 +179,7 @@ function ProspectFormModal({ prospect, staff, me, onClose, onSaved }) {
   );
 }
 
-function ProspectDetailModal({ id, me, staff, notify, onClose, onChanged }) {
+export function ProspectDetailModal({ id, me, staff, notify, onClose, onChanged }) {
   const [data, setData] = useState(null);
   const [note, setNote] = useState('');
   const [stage, setStage] = useState('');
@@ -223,7 +223,7 @@ function ProspectDetailModal({ id, me, staff, notify, onClose, onChanged }) {
       footer={<>
         {me?.is_admin && <button className={btnDanger} onClick={remove}><Trash2 className="w-4 h-4" />Sil</button>}
         <button className={btnGhost} onClick={() => setEditOpen(true)}>Düzenle / Randevu</button>
-        {me?.is_admin && !p.client_id && p.status !== 'olumsuz' && <button className={btnPrimary + ' !bg-emerald-600 hover:!bg-emerald-700'} onClick={() => setConvertOpen(true)}><Building2 className="w-4 h-4" />Müşteriye Dönüştür</button>}
+        {me?.is_manager && !p.client_id && p.status !== 'olumsuz' && <button className={btnPrimary + ' !bg-emerald-600 hover:!bg-emerald-700'} onClick={() => setConvertOpen(true)}><Building2 className="w-4 h-4" />Müşteriye Dönüştür</button>}
       </>}>
       <div className="space-y-4">
         <div className="flex flex-wrap gap-1.5">
