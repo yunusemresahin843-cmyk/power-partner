@@ -126,7 +126,7 @@ async function googleTextSearch(textQuery, key, maxPages = 3) {
       data = await r.json().catch(() => ({}));
       if (!r.ok) {
         const msg = data?.error?.message || `HTTP ${r.status}`;
-        throw Object.assign(new Error(`Google yanıtı: ${msg}`), { status: 502 });
+        throw Object.assign(new Error(`Google yanıtı: ${msg}`), { status: 502, googleStatus: r.status });
       }
     } finally {
       clearTimeout(timer);
@@ -136,6 +136,53 @@ async function googleTextSearch(textQuery, key, maxPages = 3) {
     if (!pageToken) break;
   }
   return out;
+}
+
+// Eski (Legacy) Places API: yeni servis projede kapalıysa kullanılır
+async function legacyGet(path, params) {
+  const url = `https://maps.googleapis.com/maps/api/place/${path}/json?${new URLSearchParams({ language: 'tr', ...params })}`;
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), 10000);
+  try {
+    const r = await fetch(url, { signal: ctrl.signal });
+    return await r.json().catch(() => ({}));
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function legacyTextSearch(textQuery, key, maxPages = 3) {
+  const out = [];
+  let pagetoken = null;
+  for (let page = 0; page < maxPages; page++) {
+    // Sonraki sayfa jetonu Google tarafında ~2 sn sonra geçerli olur
+    if (pagetoken) await new Promise(r => setTimeout(r, 2000));
+    const data = await legacyGet('textsearch', pagetoken ? { pagetoken, key } : { query: textQuery, region: 'tr', key });
+    if (data.status !== 'OK' && data.status !== 'ZERO_RESULTS') {
+      throw Object.assign(new Error(`Google yanıtı: ${data.error_message || data.status}`), { status: 502 });
+    }
+    (data.results || []).forEach(p => out.push({
+      id: p.place_id, displayName: { text: p.name }, formattedAddress: p.formatted_address,
+      rating: p.rating, userRatingCount: p.user_ratings_total, businessStatus: p.business_status, legacy: true
+    }));
+    pagetoken = data.next_page_token;
+    if (!pagetoken) break;
+  }
+  return out;
+}
+
+// Eski API'de telefon ve web sitesi ayrı "detay" isteğiyle gelir (yalnızca yeni eklenecekler için)
+async function legacyEnrich(places, key) {
+  for (let i = 0; i < places.length; i += 8) {
+    await Promise.all(places.slice(i, i + 8).map(async (p) => {
+      try {
+        const d = (await legacyGet('details', { place_id: p.id, fields: 'formatted_phone_number,international_phone_number,website,url', key })).result || {};
+        p.nationalPhoneNumber = d.formatted_phone_number || d.international_phone_number || undefined;
+        p.websiteUri = d.website || undefined;
+        p.googleMapsUri = d.url || undefined;
+      } catch { /* detay alınamazsa telefonsuz eklenir */ }
+    }));
+  }
 }
 
 // Seçilen ilçede kafe/restoran/bar tarar ve arama listesine ekler
@@ -148,8 +195,20 @@ router.post('/scan', async (req, res, next) => {
     if (!c.key) return res.status(400).json({ error: 'Google Maps API anahtarı girilmemiş. Yönetici "Ayarlar" ekranından ekleyebilir.' });
 
     const seen = new Map();
+    let legacy = false;
     for (const q of CATEGORIES[category].queries) {
-      const places = await googleTextSearch(`${district} ${c.city} ${q}`, c.key);
+      const text = `${district} ${c.city} ${q}`;
+      let places;
+      if (!legacy) {
+        try {
+          places = await googleTextSearch(text, c.key);
+        } catch (err) {
+          // Places API (New) projede açık değilse eski API ile devam et
+          if (err.googleStatus !== 403) throw err;
+          legacy = true;
+        }
+      }
+      if (legacy) places = await legacyTextSearch(text, c.key);
       places.forEach(p => { if (p.id && !seen.has(p.id)) seen.set(p.id, p); });
     }
     let places = [...seen.values()].filter(p => p.businessStatus !== 'CLOSED_PERMANENTLY');
@@ -159,6 +218,7 @@ router.post('/scan', async (req, res, next) => {
 
     const clientNames = new Set((await db.all('SELECT name FROM clients')).map(r => fold(r.name)));
     const existing = new Set((await db.all('SELECT place_id FROM prospects WHERE place_id IS NOT NULL')).map(r => r.place_id));
+    if (legacy) await legacyEnrich(places.filter(p => !existing.has(p.id) && !clientNames.has(fold(p.displayName?.text))), c.key);
     const stmts = [];
     let added = 0;
     let updated = 0;
