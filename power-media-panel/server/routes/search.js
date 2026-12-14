@@ -47,7 +47,8 @@ async function searchConfig() {
   if (!districts.length) districts = DEFAULT_DISTRICTS[fold(city)] || [];
   const envKey = (process.env.GOOGLE_MAPS_API_KEY || '').trim();
   const panelKey = ((await getSetting('google_maps_api_key')) || '').trim();
-  const key = envKey || panelKey;
+  // Telefondan yapıştırırken araya giren görünmez karakterleri temizle
+  const key = (envKey || panelKey).replace(/[^\x21-\x7E]/g, '');
   return { city, districts, key, keySource: envKey ? 'env' : panelKey ? 'panel' : null };
 }
 
@@ -66,7 +67,7 @@ router.put('/settings', requireAdmin, async (req, res, next) => {
       const list = [...new Set(b.districts.map(d => str(d, 60)).filter(Boolean))].slice(0, 80);
       await setSetting('search_districts', JSON.stringify(list));
     }
-    if (typeof b.google_api_key === 'string') await setSetting('google_maps_api_key', b.google_api_key.trim().slice(0, 200));
+    if (typeof b.google_api_key === 'string') await setSetting('google_maps_api_key', b.google_api_key.replace(/[^\x21-\x7E]/g, '').slice(0, 200));
     res.json({ success: true, message: 'Ayarlar kaydedildi.' });
   } catch (err) { next(err); }
 });
@@ -85,6 +86,7 @@ function explainGoogleError(err, key) {
     case 'API_KEY_IP_ADDRESS_BLOCKED':
     case 'API_KEY_ANDROID_APP_BLOCKED':
     case 'API_KEY_IOS_APP_BLOCKED': why = 'Anahtarda "Uygulama kısıtlaması" var ve sunucudan gelen istekleri engelliyor. Google Cloud → Kimlik Bilgileri → anahtar → Uygulama kısıtlamaları: "Yok" seçip kaydedin.'; break;
+    case 'ACCESS_DENIED': why = 'Google bu anahtarla Places API (New)\'a erişim vermiyor. Google Cloud\'da anahtarın bulunduğu projede (1) Places API (New) etkin olmalı, (2) anahtarın "API kısıtlamaları"nda Places API (New) seçili olmalı veya "Anahtarı kısıtlama" seçilmeli, (3) "Uygulama kısıtlamaları" Yok olmalı.'; break;
     case 'API_KEY_INVALID': why = 'Anahtar geçersiz (yanlış/eksik kopyalanmış veya silinmiş). Yeniden kopyalayıp Ayarlar\'a yapıştırın.'; break;
     default:
       if (/API key not valid/i.test(raw)) why = 'Anahtar geçersiz (yanlış/eksik kopyalanmış veya silinmiş).';
@@ -151,7 +153,7 @@ async function googleTextSearch(textQuery, key, maxPages = 3) {
     const timer = setTimeout(() => ctrl.abort(), 10000);
     let data;
     try {
-      const r = await fetch('https://places.googleapis.com/v1/places:searchText', {
+      const r = await fetch(`https://places.googleapis.com/v1/places:searchText?key=${encodeURIComponent(key)}`, {
         method: 'POST',
         signal: ctrl.signal,
         headers: {
@@ -256,7 +258,8 @@ router.post('/scan', async (req, res, next) => {
         try {
           places = await legacyTextSearch(text, c.key);
         } catch (err) {
-          throw Object.assign(new Error(explainGoogleError(v1Error, c.key).message), { status: 502 });
+          const ex = explainGoogleError(v1Error, c.key);
+          throw Object.assign(new Error(`${ex.message} (Google: ${ex.google})`), { status: 502 });
         }
       }
       places.forEach(p => { if (p.id && !seen.has(p.id)) seen.set(p.id, p); });
