@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { LayoutDashboard, Sun, CalendarDays, Building2, Film, Users, LogOut, KeyRound, Camera, PhoneCall, CalendarCheck, Settings, ListChecks, BarChart3 } from 'lucide-react';
+import { LayoutDashboard, Sun, CalendarDays, Building2, Film, Users, LogOut, KeyRound, Camera, PhoneCall, CalendarCheck, Settings, ListChecks, BarChart3, ClipboardCheck } from 'lucide-react';
 import LoginScreen from './components/LoginScreen';
 import AgencyDashboard from './components/AgencyDashboard';
 import AgencyToday from './components/AgencyToday';
@@ -12,7 +12,8 @@ import ShootCalendar from './components/ShootCalendar';
 import CallScreen from './components/CallScreen';
 import AppointmentsView from './components/AppointmentsView';
 import SettingsView from './components/SettingsView';
-import CallReport from './components/CallReport';
+import StaffPerformance from './components/StaffPerformance';
+import MyWork from './components/MyWork';
 import { Avatar, Modal, Field, inputCls, btnPrimary, btnGhost, errMsg, useToast } from './components/shared';
 import { SESSION_KEY, USER_KEY, getAgencyMeta, getMe, logout, changeMyPassword } from './api';
 
@@ -23,7 +24,8 @@ const TAB_DEFS = {
   content: { label: 'İçerik Takibi', short: 'İçerik', icon: Film },
   shoots: { label: 'Çekim Takvimi', short: 'Çekim', icon: Camera },
   search: { label: 'Arama Ekranı', short: 'Arama', icon: PhoneCall },
-  calls: { label: 'Arama Performansı', short: 'Performans', icon: BarChart3 },
+  calls: { label: 'Personel Performansı', short: 'Performans', icon: BarChart3 },
+  report: { label: 'Günlük Raporum', short: 'Rapor', icon: ClipboardCheck },
   appointments: { label: 'Randevular', short: 'Randevu', icon: CalendarCheck },
   clients: { label: 'Müşteriler', short: 'Müşteri', icon: Building2 },
   plan: { label: 'Haftalık Plan', short: 'Plan', icon: CalendarDays },
@@ -34,11 +36,11 @@ const TAB_DEFS = {
 // Her rol yalnızca kendi işine ait ekranları görür (ilk sekme açılış ekranıdır)
 const ROLE_TABS = {
   yonetici: ['ops', 'calls', 'content', 'shoots', 'appointments', 'search', 'clients', 'plan', 'team', 'settings'],
-  mudur: ['today', 'ops', 'calls', 'content', 'shoots', 'appointments', 'search', 'clients', 'plan'],
+  mudur: ['today', 'ops', 'calls', 'report', 'content', 'shoots', 'appointments', 'search', 'clients', 'plan'],
   editor: ['posts', 'search'],
-  kameraman: ['shoots', 'search'],
-  pazarlama: ['search', 'appointments'],
-  personel: ['today', 'plan', 'search']
+  kameraman: ['shoots', 'report', 'search'],
+  pazarlama: ['search', 'report', 'appointments'],
+  personel: ['today', 'report', 'plan', 'search']
 };
 
 const tabsFor = (user) => (ROLE_TABS[user?.panel_role] || ROLE_TABS[user?.is_admin ? 'yonetici' : 'personel']).map(id => ({ id, ...TAB_DEFS[id] }));
@@ -160,7 +162,8 @@ export default function App() {
         {active === 'posts' && <EditorDay me={me} staff={staff} />}
         {active === 'shoots' && <ShootCalendar me={me} staff={staff} />}
         {active === 'search' && <CallScreen me={me} />}
-        {active === 'calls' && <CallReport me={me} />}
+        {active === 'calls' && <StaffPerformance me={me} />}
+        {active === 'report' && <MyWork me={me} />}
         {active === 'appointments' && <AppointmentsView me={me} staff={staff} goal={goalSummary} />}
         {active === 'team' && <TeamView me={me} onStaffChanged={loadMeta} />}
         {active === 'settings' && <SettingsView />}

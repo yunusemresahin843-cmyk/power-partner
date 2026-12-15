@@ -655,10 +655,13 @@ router.post('/tasks/:id/complete', async (req, res) => {
     const driveLink = str(req.body.drive_link, 1000);
     const note = str(req.body.completion_note, 4000);
 
+    // İşin yapıldığı gün (sabah toplantısında dünkü iş girilebilsin; en fazla 7 gün geriye)
+    let workDate = toDate(req.body.work_date);
+    if (workDate && (workDate > today || workDate < addDays(today, -7))) workDate = null;
     const stmts = [{
       sql: `UPDATE tasks SET status = 'tamamlandi', completed_at = ?, completed_by = ?, completion_note = ?,
-            drive_link = COALESCE(?, drive_link), report = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?`,
-      args: [nowTR(), req.user.id, note, driveLink, Object.keys(cleanReport).length ? JSON.stringify(cleanReport) : null, task.id]
+            drive_link = COALESCE(?, drive_link), report = ?, work_date = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?`,
+      args: [nowTR(), req.user.id, note, driveLink, Object.keys(cleanReport).length ? JSON.stringify(cleanReport) : null, workDate || today, task.id]
     }];
     const created = [];
     const client = task.client_id ? await db.get('SELECT * FROM clients WHERE id = ?', task.client_id) : null;
@@ -738,7 +741,7 @@ router.post('/tasks/:id/reopen', async (req, res) => {
     const task = await db.get('SELECT * FROM tasks WHERE id = ?', req.params.id);
     if (!task) return res.status(404).json({ error: 'Görev bulunamadı.' });
     if (!canEditTask(req.user, task)) return res.status(403).json({ error: 'Yetkiniz yok.' });
-    const stmts = [{ sql: `UPDATE tasks SET status = 'bekliyor', completed_at = NULL, completed_by = NULL, updated_at = CURRENT_TIMESTAMP WHERE id = ?`, args: [task.id] }];
+    const stmts = [{ sql: `UPDATE tasks SET status = 'bekliyor', completed_at = NULL, completed_by = NULL, work_date = NULL, updated_at = CURRENT_TIMESTAMP WHERE id = ?`, args: [task.id] }];
     // Rutin görev geri alınırsa sonradan üretilen rutin görevi kaldır, döngüyü eski tarihe çek
     const cfg = TASK_TYPES[task.type];
     if (task.origin === 'rutin' && task.client_id && cfg?.nextCol) {

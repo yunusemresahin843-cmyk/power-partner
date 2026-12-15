@@ -153,6 +153,22 @@ const SCHEMA = [
     created_at DATETIME DEFAULT CURRENT_TIMESTAMP
   )`,
 
+  // Personelin elle girdiği günlük iş kaydı (sabah toplantısında: arama, ziyaret, çekim)
+  `CREATE TABLE IF NOT EXISTS work_logs (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id INTEGER NOT NULL,
+    kind TEXT NOT NULL,
+    log_date TEXT NOT NULL,
+    qty INTEGER DEFAULT 1,
+    client_id INTEGER,
+    place TEXT,
+    note TEXT,
+    created_by INTEGER,
+    created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+  )`,
+  'CREATE INDEX IF NOT EXISTS idx_work_logs ON work_logs(log_date, user_id)',
+  'CREATE INDEX IF NOT EXISTS idx_call_logs_date ON call_logs(call_date, user_id)',
+  'CREATE INDEX IF NOT EXISTS idx_content_logs_date ON content_logs(log_date, user_id)',
   'CREATE INDEX IF NOT EXISTS idx_sessions_user ON sessions(user_id)',
   'CREATE INDEX IF NOT EXISTS idx_clients_status ON clients(status)',
   'CREATE INDEX IF NOT EXISTS idx_tasks_user ON tasks(assigned_user_id, status, due_date)',
@@ -170,6 +186,7 @@ const SCHEMA = [
 const COLUMNS = {
   users: { panel_role: 'TEXT' },
   clients: { shoot_time: 'TEXT' },
+  tasks: { work_date: 'TEXT' },
   prospects: {
     place_id: 'TEXT', category: 'TEXT', rating: 'REAL', rating_count: 'INTEGER', website: 'TEXT', maps_url: 'TEXT',
     source: "TEXT DEFAULT 'manuel'", call_count: 'INTEGER DEFAULT 0', last_call_at: 'TEXT', last_call_result: 'TEXT',
