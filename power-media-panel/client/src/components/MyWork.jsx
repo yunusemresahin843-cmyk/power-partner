@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { PhoneCall, MapPin, Camera, Check, Undo2, Trash2, Plus, Minus, CalendarCheck } from 'lucide-react';
+import { PhoneCall, MapPin, Camera, Check, Undo2, Trash2, Plus, CalendarCheck } from 'lucide-react';
 import { getMyWork, addWorkLog, deleteWorkLog, completeAgencyTask, reopenAgencyTask } from '../api';
 import { TypeChip, todayTR, addDays, fmtDate, errMsg, Spinner, inputCls, btnPrimary, useToast } from './shared';
 
@@ -69,8 +69,10 @@ export default function MyWork({ me }) {
               );
             })}
           </div>
-          {kinds.includes('arama') && c.callsPanel > 0 && (
-            <p className="text-[11px] text-slate-500 -mt-2">Aramaların {c.callsPanel} tanesi Arama Ekranı'ndan otomatik sayıldı{c.appts ? `, ${c.appts} randevu alındı` : ''}.</p>
+          {kinds.includes('arama') && (
+            <p className="text-[11px] text-slate-500 -mt-2">
+              Aramalar sadece <b>Arama Ekranı</b>'ndan sayılır ("Ara"ya basınca ya da sonuç girince){c.appts ? ` · ${c.appts} randevu alındı` : ''}. Elle arama girilemez.
+            </p>
           )}
 
           {tasks.length > 0 && (
@@ -107,7 +109,7 @@ export default function MyWork({ me }) {
           )}
 
           <section className="space-y-3">
-            {kinds.map(k => <AddForm key={k} kind={k} clients={data.clients} busy={busy}
+            {kinds.filter(k => k !== 'arama').map(k => <AddForm key={k} kind={k} clients={data.clients} busy={busy}
               onAdd={(payload) => run(() => addWorkLog({ ...payload, kind: k, date }))} />)}
           </section>
 
@@ -121,10 +123,10 @@ export default function MyWork({ me }) {
                     <div className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${K.color}`}><K.icon className="w-4 h-4" /></div>
                     <div className="min-w-0 flex-1 text-sm">
                       <div className="font-semibold text-slate-900 truncate">
-                        {e.kind === 'arama' ? `${e.qty} arama` : (e.client_name || e.place)}
+                        {e.client_name || e.place}
                       </div>
-                      {(e.note || (e.kind === 'arama' && (e.client_name || e.place))) && (
-                        <div className="text-[11px] text-slate-500 truncate">{[e.kind === 'arama' ? (e.client_name || e.place) : null, e.note].filter(Boolean).join(' · ')}</div>
+                      {e.note && (
+                        <div className="text-[11px] text-slate-500 truncate">{e.note}</div>
                       )}
                     </div>
                     <button disabled={busy} onClick={() => run(() => deleteWorkLog(e.id))} className="p-2 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50" title="Sil"><Trash2 className="w-4 h-4" /></button>
@@ -141,45 +143,31 @@ export default function MyWork({ me }) {
 
 function AddForm({ kind, clients, busy, onAdd }) {
   const K = KIND_UI[kind];
-  const [qty, setQty] = useState(1);
   const [clientId, setClientId] = useState('');
   const [place, setPlace] = useState('');
   const [note, setNote] = useState('');
 
   const submit = async (e) => {
     e.preventDefault();
-    await onAdd({ qty, client_id: clientId || null, place: clientId ? null : place, note });
-    setQty(1); setClientId(''); setPlace(''); setNote('');
+    await onAdd({ client_id: clientId || null, place: clientId ? null : place, note });
+    setClientId(''); setPlace(''); setNote('');
   };
 
   return (
     <form onSubmit={submit} className="bg-white rounded-2xl border border-slate-200 p-4 space-y-2.5">
       <div className="flex items-center gap-2 text-sm font-bold text-slate-800">
         <K.icon className="w-4 h-4" />
-        {kind === 'arama' ? 'Arama sayısı ekle' : kind === 'ziyaret' ? 'Ziyaret ekle' : 'Çekim ekle'}
+        {kind === 'ziyaret' ? 'Ziyaret ekle' : 'Çekim ekle'}
       </div>
-      {kind === 'arama' ? (
-        <>
-          <p className="text-[11px] text-slate-500">Arama Ekranı dışında (kendi telefonundan, listeden) yaptığın aramaları sayı olarak gir.</p>
-          <div className="flex items-center gap-2">
-            <button type="button" onClick={() => setQty(q => Math.max(1, q - 1))} className="w-11 h-11 rounded-xl border border-slate-200 flex items-center justify-center"><Minus className="w-4 h-4" /></button>
-            <input type="number" min="1" max="500" value={qty} onChange={e => setQty(Math.max(1, Number(e.target.value) || 1))} className={`${inputCls} w-20 text-center text-lg font-bold`} />
-            <button type="button" onClick={() => setQty(q => Math.min(500, q + 1))} className="w-11 h-11 rounded-xl border border-slate-200 flex items-center justify-center"><Plus className="w-4 h-4" /></button>
-            <span className="text-sm font-semibold text-slate-500">arama</span>
-          </div>
-          <input value={note} onChange={e => setNote(e.target.value)} placeholder="Not (isteğe bağlı): hangi bölge, hangi liste…" className={inputCls} />
-        </>
-      ) : (
-        <>
-          <select value={clientId} onChange={e => setClientId(e.target.value)} className={inputCls}>
-            <option value="">{kind === 'cekim' ? 'Müşteri seç…' : 'Müşteri seç ya da aşağıya işletme adı yaz…'}</option>
-            {clients.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
-          </select>
-          {!clientId && <input value={place} onChange={e => setPlace(e.target.value)} placeholder={kind === 'cekim' ? 'Listede yoksa işletme adı' : 'Aday işletme adı (müşteri değilse)'} className={inputCls} />}
-          <input value={note} onChange={e => setNote(e.target.value)} placeholder={kind === 'cekim' ? 'Not (isteğe bağlı): ne çekildi…' : 'Not (isteğe bağlı): kiminle görüşüldü, sonuç…'} className={inputCls} />
-        </>
-      )}
-      <button disabled={busy || (kind !== 'arama' && !clientId && !place.trim())} className={`${btnPrimary} w-full`}>
+      <>
+        <select value={clientId} onChange={e => setClientId(e.target.value)} className={inputCls}>
+          <option value="">{kind === 'cekim' ? 'Müşteri seç…' : 'Müşteri seç ya da aşağıya işletme adı yaz…'}</option>
+          {clients.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
+        </select>
+        {!clientId && <input value={place} onChange={e => setPlace(e.target.value)} placeholder={kind === 'cekim' ? 'Listede yoksa işletme adı' : 'Aday işletme adı (müşteri değilse)'} className={inputCls} />}
+        <input value={note} onChange={e => setNote(e.target.value)} placeholder={kind === 'cekim' ? 'Not (isteğe bağlı): ne çekildi…' : 'Not (isteğe bağlı): kiminle görüşüldü, sonuç…'} className={inputCls} />
+      </>
+      <button disabled={busy || (!clientId && !place.trim())} className={`${btnPrimary} w-full`}>
         <Plus className="w-4 h-4" />Kaydet
       </button>
     </form>

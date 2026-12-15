@@ -5,9 +5,9 @@ import { PANEL_ROLES } from './TeamView';
 import { Avatar, fmtDate, errMsg, Spinner, EmptyState, useToast } from './shared';
 
 const PERIODS = [{ v: 7, l: '7 gün' }, { v: 14, l: '14 gün' }, { v: 30, l: '30 gün' }];
-const RESULT_ORDER = ['randevu', 'tekrar', 'ulasilamadi', 'olumsuz', 'gecersiz'];
+const RESULT_ORDER = ['randevu', 'tekrar', 'ulasilamadi', 'olumsuz', 'gecersiz', 'arandi'];
 const RESULT_COLORS = {
-  randevu: 'bg-emerald-500', tekrar: 'bg-amber-400', ulasilamadi: 'bg-slate-400', olumsuz: 'bg-rose-400', gecersiz: 'bg-slate-300'
+  randevu: 'bg-emerald-500', tekrar: 'bg-amber-400', ulasilamadi: 'bg-slate-400', olumsuz: 'bg-rose-400', gecersiz: 'bg-slate-300', arandi: 'bg-indigo-300'
 };
 
 // Yönetici: personelin gün gün kaç arama yaptığını ve kaç randevu aldığını izler
@@ -133,7 +133,7 @@ export default function CallReport() {
               </tbody>
             </table>
           </div>
-          <p className="text-[11px] text-slate-400">Sayılar, Arama Ekranı'nda sonucu girilen aramalardır ("Ara"ya basıp sonucu girmeyen aramalar sayılmaz). "rnd" = alınan randevu.</p>
+          <p className="text-[11px] text-slate-400">Sadece paneldeki işletmelere yapılan aramalar sayılır: "Ara" butonuna basılması ya da sonuç girilmesi bir aramadır (ikisi birlikte tek arama sayılır). Elle arama girişi yoktur. "rnd" = alınan randevu.</p>
         </>
       )}
     </div>

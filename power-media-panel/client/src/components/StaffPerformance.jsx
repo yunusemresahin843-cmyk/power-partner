@@ -155,7 +155,7 @@ export default function StaffPerformance({ me }) {
             </table>
           </div>
           <p className="text-[11px] text-slate-400">
-            R = Reels, G = Gönderi, S = Story (editörün Paylaşımlarım ekranındaki işaretleri) · ara = arama (Arama Ekranı + Günlük Rapor'a elle girilen) ·
+            R = Reels, G = Gönderi, S = Story (editörün Paylaşımlarım ekranındaki işaretleri) · ara = arama (yalnızca Arama Ekranı'ndan: "Ara"ya basılan ya da sonucu girilen, elle giriş yok) ·
             ziy = ziyaret (tamamlanan ziyaret/satış görevleri + elle girilen) · rnd = alınan randevu · çekim = tamamlanan çekim görevleri + elle girilen.
           </p>
         </>

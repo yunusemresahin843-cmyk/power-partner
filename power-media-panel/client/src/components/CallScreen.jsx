@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { PhoneCall, Phone, MapPin, Star, Search, Plus, RefreshCw, MessageCircle, Globe, CalendarCheck, X, PhoneOff, Clock, ThumbsDown, Ban, Radar } from 'lucide-react';
 import InstagramIcon from './InstagramIcon';
-import { getSearchMeta, scanPlaces, getCallPool, logCall, addManualProspect } from '../api';
+import { getSearchMeta, scanPlaces, getCallPool, logCall, dialProspect, addManualProspect } from '../api';
 import {
   Modal, Field, inputCls, btnPrimary, btnGhost, todayTR, addDays, fmtDate, relDay, mapsLink, telLink, whatsappLink,
   instagramLink, safeUrl, errMsg, Spinner, EmptyState, useToast
@@ -124,7 +124,7 @@ export default function CallScreen({ me }) {
         ) : (
           <p className="text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2 flex-1">Google Maps anahtarı henüz girilmemiş. Yönetici "Ayarlar" ekranından ekleyince tek tuşla tarama açılır. Şimdilik işletmeleri elle ekleyebilirsin.</p>
         )}
-        <button onClick={() => setManualOpen(true)} className={btnGhost}><Plus className="w-4 h-4" />Elle ekle</button>
+        {me?.is_admin && <button onClick={() => setManualOpen(true)} className={btnGhost}><Plus className="w-4 h-4" />Elle ekle</button>}
         {meta.hasKey && <p className="text-[11px] text-slate-400 w-full">{lastScan ? `Son tarama: ${lastScan}` : `${district} henüz taranmadı.`} Tarama {district} içindeki {category ? meta.categories[category].toLocaleLowerCase('tr') : 'kafe, restoran ve bar'} işletmelerini adres, telefon ve puanıyla listeye ekler; daha önce eklenenler tekrar eklenmez.</p>}
       </div>
 
@@ -188,7 +188,7 @@ function PlaceCard({ p, active, onActivate, onClose, onLogged, notify }) {
 
       <div className="flex flex-wrap gap-1.5 mt-3">
         {p.phone ? (
-          <a href={telLink(p.phone)} onClick={onActivate} className="flex-1 min-w-[150px] inline-flex items-center justify-center gap-2 px-4 py-3 rounded-xl text-base font-extrabold bg-emerald-600 text-white hover:bg-emerald-700 active:scale-[0.98]">
+          <a href={telLink(p.phone)} onClick={() => { onActivate(); dialProspect(p.id).catch(() => {}); }} className="flex-1 min-w-[150px] inline-flex items-center justify-center gap-2 px-4 py-3 rounded-xl text-base font-extrabold bg-emerald-600 text-white hover:bg-emerald-700 active:scale-[0.98]">
             <Phone className="w-5 h-5" />Ara · {p.phone}
           </a>
         ) : <span className="flex-1 min-w-[150px] inline-flex items-center justify-center gap-2 px-4 py-3 rounded-xl text-sm font-semibold bg-slate-100 text-slate-400"><PhoneOff className="w-4 h-4" />Telefon yok</span>}

@@ -354,6 +354,34 @@ router.get('/pool', async (req, res, next) => {
 });
 
 // Arama sonucu kaydı (tek dokunuş)
+// "Ara" butonuna basıldı: sonuç girilmese de arama sayılır.
+// Aynı kişi aynı gün aynı işletmeye bastığında ve henüz sonuç girmediyse tekrar sayılmaz.
+const DIALED = 'arandi';
+const pendingDial = (prospectId, userId, day) => db.get(
+  `SELECT id FROM call_logs WHERE prospect_id = ? AND user_id = ? AND call_date = ? AND result = ? ORDER BY id DESC LIMIT 1`,
+  prospectId, userId, day, DIALED);
+
+router.post('/dial/:id', async (req, res, next) => {
+  try {
+    const p = await db.get('SELECT id, phone FROM prospects WHERE id = ?', req.params.id);
+    if (!p) return res.status(404).json({ error: 'İşletme bulunamadı.' });
+    if (!p.phone) return res.status(400).json({ error: 'Bu işletmenin telefonu yok.' });
+    const today = todayTR();
+    const now = nowTR();
+    const time = now.slice(11, 16);
+    const pending = await pendingDial(p.id, req.user.id, today);
+    if (pending) {
+      await db.run('UPDATE call_logs SET call_time = ? WHERE id = ?', time, pending.id);
+    } else {
+      await db.batch([
+        { sql: 'INSERT INTO call_logs (prospect_id, user_id, result, call_date, call_time) VALUES (?, ?, ?, ?, ?)', args: [p.id, req.user.id, DIALED, today, time] },
+        { sql: `UPDATE prospects SET last_call_at = ?, status = CASE WHEN status = 'yeni' THEN 'arandi' ELSE status END, updated_at = CURRENT_TIMESTAMP WHERE id = ?`, args: [now, p.id] }
+      ]);
+    }
+    res.json({ success: true, counted: !pending });
+  } catch (err) { next(err); }
+});
+
 router.post('/call/:id', async (req, res, next) => {
   try {
     const p = await db.get('SELECT * FROM prospects WHERE id = ?', req.params.id);
@@ -390,9 +418,13 @@ router.post('/call/:id', async (req, res, next) => {
 
     const cols = Object.keys(updates);
     const [hh, mm] = now.slice(11, 16).split(':');
+    const pending = await pendingDial(p.id, req.user.id, today);
     await db.batch([
       { sql: `UPDATE prospects SET ${cols.map(c => `${c} = ?`).join(', ')}, updated_at = CURRENT_TIMESTAMP WHERE id = ?`, args: [...Object.values(updates), p.id] },
-      { sql: 'INSERT INTO call_logs (prospect_id, user_id, result, note, call_date, call_time) VALUES (?, ?, ?, ?, ?, ?)', args: [p.id, req.user.id, result, note, today, `${hh}:${mm}`] },
+      // "Ara"ya basıldıktan sonra girilen sonuç aynı aramadır: o kaydı tamamla, yeni arama sayma
+      pending
+        ? { sql: 'UPDATE call_logs SET result = ?, note = ? WHERE id = ?', args: [result, note, pending.id] }
+        : { sql: 'INSERT INTO call_logs (prospect_id, user_id, result, note, call_date, call_time) VALUES (?, ?, ?, ?, ?, ?)', args: [p.id, req.user.id, result, note, today, `${hh}:${mm}`] },
       {
         sql: 'INSERT INTO prospect_notes (prospect_id, user_id, text, status_change) VALUES (?, ?, ?, ?)',
         args: [p.id, req.user.id, `📞 ${CALL_RESULTS[result]}${result === 'randevu' ? ` — ${updates.appointment_date}${updates.appointment_time ? ` ${updates.appointment_time}` : ''}` : ''}${note ? `: ${note}` : ''}`, newStatus !== p.status ? newStatus : null]
@@ -405,7 +437,8 @@ router.post('/call/:id', async (req, res, next) => {
 });
 
 // Elle işletme ekleme (Google'da olmayan yerler)
-router.post('/manual', async (req, res, next) => {
+// Elle işletme ekleme yalnızca yöneticide: personel dışarıdan numara getiremez
+router.post('/manual', requireAdmin, async (req, res, next) => {
   try {
     const name = str(req.body.name, 200);
     if (!name) return res.status(400).json({ error: 'İşletme adı zorunludur.' });
@@ -498,7 +531,7 @@ router.get('/report', requireManager, async (req, res, next) => {
         };
       })
       .sort((a, b) => b.calls - a.calls);
-    res.json({ today, from, dates, people, resultLabels: CALL_RESULTS });
+    res.json({ today, from, dates, people, resultLabels: { ...CALL_RESULTS, [DIALED]: 'Arandı, sonuç girilmedi' } });
   } catch (err) { next(err); }
 });
 

@@ -7,8 +7,8 @@ const router = express.Router();
 const { todayTR, addDays, toDate, toInt, str } = helpers;
 
 // Sabah toplantısında girilebilen iş türleri
+// Aramalar elle girilemez: yalnızca Arama Ekranı'ndaki "Ara" butonu ve girilen sonuçlar sayılır
 const WORK_KINDS = {
-  arama: 'Telefon araması',
   ziyaret: 'Ziyaret',
   cekim: 'Çekim'
 };
@@ -38,7 +38,7 @@ async function collect(from, to, userId = null) {
     db.all(`SELECT user_id, call_date AS d, SUM(CASE WHEN result = 'randevu' THEN 1 ELSE 0 END) AS appts, COUNT(*) AS n
             FROM call_logs WHERE call_date BETWEEN ? AND ?${uf} GROUP BY user_id, call_date`, ...a(from, to)),
     db.all(`SELECT user_id, log_date AS d, kind AS k, SUM(COALESCE(qty, 1)) AS n FROM work_logs
-            WHERE log_date BETWEEN ? AND ?${uf} GROUP BY user_id, log_date, kind`, ...a(from, to)),
+            WHERE log_date BETWEEN ? AND ? AND kind != 'arama'${uf} GROUP BY user_id, log_date, kind`, ...a(from, to)),
     db.all(`SELECT t.completed_by AS user_id, ${TASK_DAY} AS d, t.type AS k, COUNT(*) AS n FROM tasks t
             WHERE t.status = 'tamamlandi' AND t.type IN ('ziyaret', 'satis', 'cekim')
               AND ${TASK_DAY} BETWEEN ? AND ?${ufT} GROUP BY t.completed_by, d, t.type`, ...a(from, to))
@@ -79,7 +79,7 @@ router.get('/my', async (req, res, next) => {
     const [counts, entries, tasks, clients] = await Promise.all([
       collect(date, date, uid),
       db.all(`SELECT w.*, c.name AS client_name FROM work_logs w LEFT JOIN clients c ON c.id = w.client_id
-              WHERE w.user_id = ? AND w.log_date = ? ORDER BY w.id DESC`, uid, date),
+              WHERE w.user_id = ? AND w.log_date = ? AND w.kind != 'arama' ORDER BY w.id DESC`, uid, date),
       // O günün planlı görevleri + o gün yapıldı diye işaretlenenler
       db.all(`SELECT t.id, t.type, t.title, t.status, t.due_date, t.due_time, t.location, ${TASK_DAY} AS done_day,
                      c.name AS client_name, p.name AS prospect_name
@@ -104,13 +104,12 @@ router.post('/log', async (req, res, next) => {
     const chk = checkDate(req.body.date, today);
     if (chk.error) return res.status(400).json({ error: chk.error });
     const kind = WORK_KINDS[req.body.kind] ? req.body.kind : null;
-    if (!kind) return res.status(400).json({ error: 'Geçersiz kayıt türü.' });
-    const qty = Math.min(500, Math.max(1, toInt(req.body.qty, 1) || 1));
+    if (!kind) return res.status(400).json({ error: req.body.kind === 'arama' ? 'Aramalar elle girilemez; sadece Arama Ekranı\'ndan yapılan aramalar sayılır.' : 'Geçersiz kayıt türü.' });
     const clientId = toInt(req.body.client_id);
     const place = str(req.body.place, 200);
-    if (kind !== 'arama' && !clientId && !place) return res.status(400).json({ error: 'Hangi işletme olduğunu seçin ya da yazın.' });
+    if (!clientId && !place) return res.status(400).json({ error: 'Hangi işletme olduğunu seçin ya da yazın.' });
     await db.run(`INSERT INTO work_logs (user_id, kind, log_date, qty, client_id, place, note, created_by) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
-      req.user.id, kind, chk.date, kind === 'arama' ? qty : 1, clientId, place, str(req.body.note, 1000), req.user.id);
+      req.user.id, kind, chk.date, 1, clientId, place, str(req.body.note, 1000), req.user.id);
     res.json({ success: true, message: `${WORK_KINDS[kind]} kaydedildi.` });
   } catch (err) { next(err); }
 });

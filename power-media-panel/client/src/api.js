@@ -71,6 +71,7 @@ export const getShoots = (params) => d(api.get('/shoots', { params }));
 export const getSearchMeta = () => d(api.get('/search/meta'));
 export const scanPlaces = (data) => d(api.post('/search/scan', data, { timeout: 90000 }));
 export const getCallPool = (params) => d(api.get('/search/pool', { params }));
+export const dialProspect = (id) => d(api.post(`/search/dial/${id}`));
 export const logCall = (id, data) => d(api.post(`/search/call/${id}`, data));
 export const addManualProspect = (data) => d(api.post('/search/manual', data));
 export const getCallReport = (days) => d(api.get('/search/report', { params: { days } }));
