@@ -62,7 +62,7 @@ export default function ShootCalendar({ me, staff }) {
 
       {!manager && (
         <div className="rounded-2xl bg-gradient-to-br from-sky-600 to-indigo-600 text-white p-5 shadow-lg shadow-sky-200">
-          <p className="text-xs text-white/80 font-medium flex items-center gap-1"><Camera className="w-3.5 h-3.5" />Çekim takvimin · planlayan: müdür</p>
+          <p className="text-xs text-white/80 font-medium flex items-center gap-1"><Camera className="w-3.5 h-3.5" />Çekim takvimin · planlayan: yönetici</p>
           <h1 className="text-xl font-extrabold mt-0.5">{todayList.filter(e => e.kind === 'task' && e.status === 'bekliyor').length ? `Bugün ${todayList.filter(e => e.kind === 'task' && e.status === 'bekliyor').length} çekimin var` : 'Bugün planlı çekimin yok'}</h1>
           <p className="text-sm text-white/85">Çekimi bitirince "Tamamla"ya bas ve Drive linkini ekle.</p>
         </div>
@@ -207,7 +207,7 @@ function ProjectedCard({ p, manager, onSaved, notify }) {
           <button disabled={saving || (date === p.date && time === (p.time || ''))} onClick={save} className={btnPrimary + ' !py-2 text-xs'}><Save className="w-3.5 h-3.5" />Kaydet</button>
         </div>
       ) : (
-        <p className="text-[11px] text-slate-400 mt-1.5">{manager ? 'Bir önceki çekim tamamlanınca kesinleşir.' : 'Müdür tarihi kesinleştirince görev olarak düşer.'}</p>
+        <p className="text-[11px] text-slate-400 mt-1.5">{manager ? 'Bir önceki çekim tamamlanınca kesinleşir.' : 'Yönetici tarihi kesinleştirince görev olarak düşer.'}</p>
       )}
     </div>
   );

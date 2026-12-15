@@ -400,7 +400,7 @@ router.post('/call/:id', async (req, res, next) => {
     ]);
     const fresh = await db.get('SELECT * FROM prospects WHERE id = ?', p.id);
     await syncAppointmentTask(fresh, req.user.id);
-    res.json({ success: true, message: result === 'randevu' ? 'Randevu kaydedildi, müdüre iletildi.' : 'Arama kaydedildi.' });
+    res.json({ success: true, message: result === 'randevu' ? 'Randevu kaydedildi, yöneticiye iletildi.' : 'Arama kaydedildi.' });
   } catch (err) { next(err); }
 });
 
@@ -456,6 +456,49 @@ router.get('/appointments', requireRoles('pazarlama'), async (req, res, next) =>
         weekAppts: Number(weekStats.find(w => Number(w.user_id) === Number(s.user_id))?.appts || 0)
       }))
     });
+  } catch (err) { next(err); }
+});
+
+// Personel arama performansı: kim, hangi gün kaç arama yaptı
+router.get('/report', requireManager, async (req, res, next) => {
+  try {
+    const days = Math.min(90, Math.max(1, toInt(req.query.days) || 14));
+    const today = todayTR();
+    const from = addDays(today, -(days - 1));
+    const [rows, users] = await Promise.all([
+      db.all(`SELECT user_id, call_date, result, COUNT(*) AS n, MIN(call_time) AS first_at, MAX(call_time) AS last_at
+              FROM call_logs WHERE call_date BETWEEN ? AND ? GROUP BY user_id, call_date, result`, from, today),
+      db.all('SELECT id, name, panel_role, active FROM users ORDER BY name COLLATE NOCASE')
+    ]);
+    const dates = Array.from({ length: days }, (_, i) => addDays(today, -i));
+    const byUser = {};
+    for (const r of rows) {
+      const u = (byUser[r.user_id] = byUser[r.user_id] || { days: {}, results: {}, calls: 0, appts: 0 });
+      const d = (u.days[r.call_date] = u.days[r.call_date] || { calls: 0, appts: 0, first: null, last: null });
+      const n = Number(r.n);
+      d.calls += n; u.calls += n;
+      if (r.result === 'randevu') { d.appts += n; u.appts += n; }
+      u.results[r.result] = (u.results[r.result] || 0) + n;
+      if (r.first_at && (!d.first || r.first_at < d.first)) d.first = r.first_at;
+      if (r.last_at && (!d.last || r.last_at > d.last)) d.last = r.last_at;
+    }
+    // Arama yapan herkes + aktif pazarlama personeli (hiç aramasa da görünsün)
+    const people = users
+      .filter(u => byUser[u.id] || (u.active && u.panel_role === 'pazarlama'))
+      .map(u => {
+        const s = byUser[u.id] || { days: {}, results: {}, calls: 0, appts: 0 };
+        const activeDays = Object.keys(s.days).length;
+        return {
+          id: u.id, name: u.name, panel_role: u.panel_role,
+          calls: s.calls, appts: s.appts, results: s.results, activeDays,
+          avgPerDay: activeDays ? Math.round((s.calls / activeDays) * 10) / 10 : 0,
+          apptRate: s.calls ? Math.round((s.appts / s.calls) * 1000) / 10 : 0,
+          today: s.days[today] || { calls: 0, appts: 0, first: null, last: null },
+          days: s.days
+        };
+      })
+      .sort((a, b) => b.calls - a.calls);
+    res.json({ today, from, dates, people, resultLabels: CALL_RESULTS });
   } catch (err) { next(err); }
 });
 

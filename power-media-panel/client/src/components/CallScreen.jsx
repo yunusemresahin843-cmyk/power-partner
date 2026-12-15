@@ -182,7 +182,7 @@ function PlaceCard({ p, active, onActivate, onClose, onLogged, notify }) {
         <p className="text-[11px] mt-1.5 text-slate-500">
           {called && <>Son: <b>{RESULT_LABELS[p.last_call_result] || '—'}</b> ({p.last_call_at})</>}
           {p.next_call_date && p.status !== 'randevu' && <> · Tekrar ara: <b className={p.next_call_date <= today ? 'text-rose-600' : ''}>{relDay(p.next_call_date, today)}</b></>}
-          {p.status === 'randevu' && p.appointment_date && <> · <b className="text-indigo-700">Randevu {fmtDate(p.appointment_date)}{p.appointment_time ? ` ${p.appointment_time}` : ''}</b>{p.appointment_ok ? ' ✓ planlandı' : ' · müdür onayı bekliyor'}</>}
+          {p.status === 'randevu' && p.appointment_date && <> · <b className="text-indigo-700">Randevu {fmtDate(p.appointment_date)}{p.appointment_time ? ` ${p.appointment_time}` : ''}</b>{p.appointment_ok ? ' ✓ planlandı' : ' · yönetici onayı bekliyor'}</>}
         </p>
       )}
 
@@ -255,7 +255,7 @@ function ResultPanel({ p, onClose, onLogged, notify }) {
           <Field label="Görüşülecek kişi" className="col-span-2"><input className={inputCls} value={f.contact_name} onChange={set('contact_name')} placeholder="Ör. İşletme sahibi Mehmet Bey" /></Field>
           <Field label="Not" className="col-span-2"><input className={inputCls} value={f.note} onChange={set('note')} placeholder="Ör. Instagram hesapları yok, ilgili" /></Field>
           <button disabled={saving} onClick={() => send('randevu')} className={btnPrimary + ' col-span-2'}><CalendarCheck className="w-4 h-4" />Randevuyu kaydet</button>
-          <p className="col-span-2 text-[11px] text-slate-500">Randevu müdürün "Randevular" ekranına düşer; görüşmeye kimin gideceğini o planlar.</p>
+          <p className="col-span-2 text-[11px] text-slate-500">Randevu yöneticinin "Randevular" ekranına düşer; görüşmeye kimin gideceğini o planlar.</p>
         </div>
       )}
     </div>

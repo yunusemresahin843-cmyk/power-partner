@@ -55,7 +55,7 @@ export default function AppointmentsView({ me, staff, goal }) {
       {tabs}
       <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-4">
         <h2 className="text-lg font-extrabold text-slate-900 flex items-center gap-2"><CalendarCheck className="w-5 h-5 text-indigo-600" />{manager ? 'Satış Randevuları' : 'Aldığım Randevular'}</h2>
-        <p className="text-xs text-slate-500 mt-0.5">{manager ? 'Arama ekranından alınan randevular buraya düşer. "Planla" ile görüşmeye gidecek kişiyi ve saati belirleyin; görev o kişinin listesine düşer.' : 'Aldığın randevular müdüre iletilir. Planlanınca burada "planlandı" yazar.'}</p>
+        <p className="text-xs text-slate-500 mt-0.5">{manager ? 'Arama ekranından alınan randevular buraya düşer. "Planla" ile görüşmeye gidecek kişiyi ve saati belirleyin; görev o kişinin listesine düşer.' : 'Aldığın randevular yöneticiye iletilir. Planlanınca burada "planlandı" yazar.'}</p>
         {data.callStats.length > 0 && (
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 mt-3">
             {data.callStats.map(s => (
@@ -72,7 +72,7 @@ export default function AppointmentsView({ me, staff, goal }) {
         )}
       </div>
 
-      <Section title={manager ? 'Planlanmayı bekleyen' : 'Müdür onayı bekleyen'} tone="text-amber-600" items={pending} {...cardProps} empty={manager ? 'Bekleyen yeni randevu yok.' : null} />
+      <Section title={manager ? 'Planlanmayı bekleyen' : 'Yönetici onayı bekleyen'} tone="text-amber-600" items={pending} {...cardProps} empty={manager ? 'Bekleyen yeni randevu yok.' : null} />
       <Section title="Yaklaşan görüşmeler" tone="text-indigo-600" items={upcoming} {...cardProps} empty="Planlanmış görüşme yok." />
       <Section title="Tarihi geçti — sonuç girilmeli" tone="text-rose-600" items={past} {...cardProps} />
       <Section title="Sonuçlananlar (son 30 gün)" tone="text-slate-500" items={closed} {...cardProps} />
@@ -159,7 +159,7 @@ function PlanModal({ p, staff, onClose, onSaved }) {
         <Field label="Görüşmeye gidecek kişi" hint="Seçilen kişinin görev listesine 'Satış Görüşmesi' düşer.">
           <StaffSelect staff={staff} value={f.assigned_user_id} onChange={(v) => setF(x => ({ ...x, assigned_user_id: v }))} />
         </Field>
-        <Field label="Not (isteğe bağlı)"><input className={inputCls} value={f.note} onChange={set('note')} placeholder="Ör. Ilgın Hanım da katılacak, sunum dosyasını götür" /></Field>
+        <Field label="Not (isteğe bağlı)"><input className={inputCls} value={f.note} onChange={set('note')} placeholder="Ör. Sunum dosyasını götür" /></Field>
       </div>
     </Modal>
   );

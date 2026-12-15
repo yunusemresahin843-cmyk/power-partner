@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { LayoutDashboard, Sun, CalendarDays, Building2, Film, Users, LogOut, KeyRound, Camera, PhoneCall, CalendarCheck, Settings, ListChecks } from 'lucide-react';
+import { LayoutDashboard, Sun, CalendarDays, Building2, Film, Users, LogOut, KeyRound, Camera, PhoneCall, CalendarCheck, Settings, ListChecks, BarChart3 } from 'lucide-react';
 import LoginScreen from './components/LoginScreen';
 import AgencyDashboard from './components/AgencyDashboard';
 import AgencyToday from './components/AgencyToday';
@@ -12,6 +12,7 @@ import ShootCalendar from './components/ShootCalendar';
 import CallScreen from './components/CallScreen';
 import AppointmentsView from './components/AppointmentsView';
 import SettingsView from './components/SettingsView';
+import CallReport from './components/CallReport';
 import { Avatar, Modal, Field, inputCls, btnPrimary, btnGhost, errMsg, useToast } from './components/shared';
 import { SESSION_KEY, USER_KEY, getAgencyMeta, getMe, logout, changeMyPassword } from './api';
 
@@ -22,6 +23,7 @@ const TAB_DEFS = {
   content: { label: 'İçerik Takibi', short: 'İçerik', icon: Film },
   shoots: { label: 'Çekim Takvimi', short: 'Çekim', icon: Camera },
   search: { label: 'Arama Ekranı', short: 'Arama', icon: PhoneCall },
+  calls: { label: 'Arama Performansı', short: 'Performans', icon: BarChart3 },
   appointments: { label: 'Randevular', short: 'Randevu', icon: CalendarCheck },
   clients: { label: 'Müşteriler', short: 'Müşteri', icon: Building2 },
   plan: { label: 'Haftalık Plan', short: 'Plan', icon: CalendarDays },
@@ -31,8 +33,8 @@ const TAB_DEFS = {
 
 // Her rol yalnızca kendi işine ait ekranları görür (ilk sekme açılış ekranıdır)
 const ROLE_TABS = {
-  yonetici: ['ops', 'content', 'shoots', 'appointments', 'search', 'clients', 'plan', 'team', 'settings'],
-  mudur: ['today', 'ops', 'content', 'shoots', 'appointments', 'search', 'clients', 'plan'],
+  yonetici: ['ops', 'calls', 'content', 'shoots', 'appointments', 'search', 'clients', 'plan', 'team', 'settings'],
+  mudur: ['today', 'ops', 'calls', 'content', 'shoots', 'appointments', 'search', 'clients', 'plan'],
   editor: ['posts', 'search'],
   kameraman: ['shoots', 'search'],
   pazarlama: ['search', 'appointments'],
@@ -158,6 +160,7 @@ export default function App() {
         {active === 'posts' && <EditorDay me={me} staff={staff} />}
         {active === 'shoots' && <ShootCalendar me={me} staff={staff} />}
         {active === 'search' && <CallScreen me={me} />}
+        {active === 'calls' && <CallReport me={me} />}
         {active === 'appointments' && <AppointmentsView me={me} staff={staff} goal={goalSummary} />}
         {active === 'team' && <TeamView me={me} onStaffChanged={loadMeta} />}
         {active === 'settings' && <SettingsView />}

@@ -73,6 +73,7 @@ export const scanPlaces = (data) => d(api.post('/search/scan', data, { timeout: 
 export const getCallPool = (params) => d(api.get('/search/pool', { params }));
 export const logCall = (id, data) => d(api.post(`/search/call/${id}`, data));
 export const addManualProspect = (data) => d(api.post('/search/manual', data));
+export const getCallReport = (days) => d(api.get('/search/report', { params: { days } }));
 export const getAppointments = () => d(api.get('/search/appointments'));
 export const planAppointment = (id, data) => d(api.post(`/search/appointments/${id}/plan`, data));
 export const getSearchSettings = () => d(api.get('/search/settings'));

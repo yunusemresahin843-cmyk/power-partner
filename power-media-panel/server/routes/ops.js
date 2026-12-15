@@ -617,7 +617,7 @@ router.put('/tasks/:id', async (req, res) => {
     // Çekim takvimini müdür/yönetici belirler; kameraman tarih ve kişi değiştiremez
     if (!req.user.is_manager && req.user.panel_role === 'kameraman' && task.type === 'cekim' &&
         (('due_date' in f && f.due_date !== task.due_date) || ('assigned_user_id' in f && f.assigned_user_id !== task.assigned_user_id))) {
-      return res.status(403).json({ error: 'Çekim tarihini müdür belirler. Değişiklik için Ilgın Hanım ile görüşün.' });
+      return res.status(403).json({ error: 'Çekim tarihini yönetici belirler. Değişiklik için yöneticiyle görüşün.' });
     }
     if (f.title === null) delete f.title;
     const cols = Object.keys(f);
