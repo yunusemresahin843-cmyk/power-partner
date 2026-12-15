@@ -32,11 +32,11 @@ const TAB_DEFS = {
 // Her rol yalnızca kendi işine ait ekranları görür (ilk sekme açılış ekranıdır)
 const ROLE_TABS = {
   yonetici: ['ops', 'content', 'shoots', 'appointments', 'search', 'clients', 'plan', 'team', 'settings'],
-  mudur: ['today', 'ops', 'content', 'shoots', 'appointments', 'clients', 'plan'],
-  editor: ['posts'],
-  kameraman: ['shoots'],
+  mudur: ['today', 'ops', 'content', 'shoots', 'appointments', 'search', 'clients', 'plan'],
+  editor: ['posts', 'search'],
+  kameraman: ['shoots', 'search'],
   pazarlama: ['search', 'appointments'],
-  personel: ['today', 'plan']
+  personel: ['today', 'plan', 'search']
 };
 
 const tabsFor = (user) => (ROLE_TABS[user?.panel_role] || ROLE_TABS[user?.is_admin ? 'yonetici' : 'personel']).map(id => ({ id, ...TAB_DEFS[id] }));

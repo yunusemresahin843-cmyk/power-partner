@@ -114,7 +114,7 @@ router.post('/settings/test', requireAdmin, async (req, res, next) => {
 // ==========================================
 // ARAMA EKRANI (pazarlama + yönetici/müdür)
 // ==========================================
-router.use(requireRoles('pazarlama'));
+// Arama ekranı tüm personele açık (boş zamanlarında arama yapabilsinler)
 
 router.get('/meta', async (req, res, next) => {
   try {
@@ -424,7 +424,7 @@ router.post('/manual', async (req, res, next) => {
 // ==========================================
 // RANDEVULAR (pazarlama kendi aldıklarını, müdür hepsini görür)
 // ==========================================
-router.get('/appointments', async (req, res, next) => {
+router.get('/appointments', requireRoles('pazarlama'), async (req, res, next) => {
   try {
     const today = todayTR();
     const mine = !req.user.is_manager;
