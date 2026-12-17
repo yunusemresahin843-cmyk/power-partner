@@ -8,7 +8,7 @@ const KIND_UI = {
   ziyaret: { label: 'Ziyaret', icon: MapPin, color: 'text-rose-600 bg-rose-50' },
   cekim: { label: 'Çekim', icon: Camera, color: 'text-sky-600 bg-sky-50' }
 };
-const ROLE_KINDS = { pazarlama: ['arama', 'ziyaret'], kameraman: ['cekim'] };
+const ROLE_KINDS = { pazarlama: ['arama', 'ziyaret'], mudur: ['arama', 'ziyaret'], kameraman: ['cekim'] };
 const TASK_KIND = { ziyaret: 'ziyaret', satis: 'ziyaret', cekim: 'cekim' };
 
 // Personel: yaptığı arama / ziyaret / çekimi gün gün işaretler (sabah toplantısı ekranı)

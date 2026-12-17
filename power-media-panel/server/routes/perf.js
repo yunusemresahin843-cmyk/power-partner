@@ -127,7 +127,7 @@ router.delete('/log/:id', async (req, res, next) => {
 // ------------------------------------------
 // Yönetici: personel performansı
 // ------------------------------------------
-const FOCUS = { editor: 'icerik', pazarlama: 'saha', kameraman: 'cekim' };
+const FOCUS = { editor: 'icerik', pazarlama: 'saha', mudur: 'saha', kameraman: 'cekim' };
 
 router.get('/report', requireManager, async (req, res, next) => {
   try {

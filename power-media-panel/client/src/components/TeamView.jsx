@@ -8,7 +8,7 @@ export const ROLE_PRESETS = ['Halkla İlişkiler', 'Kameraman', 'Editör', 'Saha
 // Panel rolü: kişinin girişte hangi ekranları göreceğini belirler
 export const PANEL_ROLES = {
   yonetici: { label: 'Yönetici', desc: 'Her şeyi görür; ekip, hedef ve ayarları yönetir.', chip: 'bg-rose-50 text-rose-700 border-rose-200' },
-  mudur: { label: 'Müdür', desc: 'Panel, kendi ziyaretleri, içerik takibi, çekim takvimi (planlar), randevular, müşteriler.', chip: 'bg-amber-50 text-amber-700 border-amber-200' },
+  mudur: { label: 'Müdür', desc: 'Yönetim paneli, personel performansı, içerik takibi, çekim takvimi (planlar), randevuları onaylar, müşteriler; ayrıca arama ekranı ve günlük rapor.', chip: 'bg-amber-50 text-amber-700 border-amber-200' },
   editor: { label: 'Editör', desc: 'Sadece kendi işletme listesi: Reels / Story / Gönderi işaretler.', chip: 'bg-violet-50 text-violet-700 border-violet-200' },
   kameraman: { label: 'Kameraman', desc: 'Sadece çekim takvimi ve çekim yaptığı işletmeler.', chip: 'bg-sky-50 text-sky-700 border-sky-200' },
   pazarlama: { label: 'Pazarlama', desc: 'Arama ekranı (ilçe seç, tek tuşla ara) ve aldığı randevular.', chip: 'bg-emerald-50 text-emerald-700 border-emerald-200' },
