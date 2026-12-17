@@ -1,0 +1,343 @@
+<!doctype html><html lang="tr"><head><meta charset="utf-8">
+<link rel="stylesheet" href="../../fonts/node_modules/@fontsource-variable/archivo/wdth.css">
+<link rel="stylesheet" href="../../fonts/node_modules/@fontsource-variable/inter-tight/index.css">
+<link rel="stylesheet" href="../../fonts/node_modules/@fontsource/merienda/900.css">
+<style>
+html,body{margin:0;width:1080px;height:1920px;overflow:hidden;background:transparent;font-synthesis:none}
+body.pv{background:#2a1416}
+#st{position:absolute;left:0;top:0;width:1080px;height:1920px;overflow:hidden}
+.a{position:absolute;left:0;top:0}
+.m{position:absolute;overflow:hidden}
+svg.t{position:absolute;left:0;top:0;overflow:visible}
+.H{font-family:'Archivo Variable';font-weight:900;font-stretch:62.5%}
+.I{font-family:'Inter Tight Variable'}
+</style>
+<script src="logo.js"></script>
+</head><body>
+<div id="st"></div>
+<svg width="0" height="0" style="position:absolute"><defs id="defs"></defs></svg>
+<script>window.ready=new Promise(r=>window.__ready=r);</script>
+<script type="module">
+await document.fonts.load('900 100px "Archivo Variable"','ÇŞĞÜÖİ1+?');
+await document.fonts.load('600 30px "Inter Tight Variable"','ÇŞĞÜÖİ');
+await document.fonts.load('700 30px "Inter Tight Variable"','ÇŞĞÜÖİ');
+await document.fonts.load('900 47px Merienda','Liverpool Concert');
+await document.fonts.ready;
+// ---------------------------------------------------------------------------------------------
+// Graphics layer for the Liverpool Concert weekly promo. Deterministic: render(t) draws time t.
+// Timing is in song beats (P s); video beat 0 = song beat k2.
+// ---------------------------------------------------------------------------------------------
+const P=0.396747, FPS=30, END_B=76; window.DUR=END_B*P;
+const W=1080, H=1920, X0=84, COLW=912;
+const WHITE='#f6f0ea', RED='#c8102e', SALMON='#eab0a0';
+const NS='http://www.w3.org/2000/svg';
+const ST=document.getElementById('st'), DEFS=document.getElementById('defs');
+const B=b=>b*P;
+const clamp=(x,a=0,b=1)=>Math.min(b,Math.max(a,x));
+const lerp=(a,b,u)=>a+(b-a)*u;
+const pr=(t,a,d)=>clamp((t-a)/d);
+const eOut=u=>1-Math.pow(1-clamp(u),5);
+const eOut3=u=>1-Math.pow(1-clamp(u),3);
+const eExpo=u=>{u=clamp(u);return u>=1?1:1-Math.pow(2,-10*u)};
+const eIn=u=>Math.pow(clamp(u),3);
+const eIn4=u=>Math.pow(clamp(u),4);
+const eIO=u=>{u=clamp(u);return u<.5?4*u*u*u:1-Math.pow(-2*u+2,3)/2};
+const eIOq=u=>{u=clamp(u);return u<.5?16*u*u*u*u*u:1-Math.pow(-2*u+2,5)/2};
+
+function el(tag,cls,parent,style){const e=document.createElement(tag);if(cls)e.className=cls;if(style)Object.assign(e.style,style);(parent||ST).appendChild(e);return e}
+function sv(tag,attrs,parent){const e=document.createElementNS(NS,tag);for(const k in attrs)e.setAttribute(k,attrs[k]);if(parent)parent.appendChild(e);return e}
+// one directional-blur filter per moving element (motion blur, 180deg shutter)
+let FID=0;
+function mkMB(){const id='mb'+(FID++);const f=sv('filter',{id,x:'-60%',y:'-60%',width:'220%',height:'220%',['color-interpolation-filters']:'sRGB'},DEFS);
+  const g=sv('feGaussianBlur',{stdDeviation:'0 0'},f);return {id,g}}
+function setMB(e,mb,sx,sy){sx=Math.min(sx,80);sy=Math.min(sy,90);
+  if(sx<0.25&&sy<0.25){if(e.style.filter!=='none')e.style.filter='none';return}
+  mb.g.setAttribute('stdDeviation',sx.toFixed(2)+' '+sy.toFixed(2));e.style.filter='url(#'+mb.id+')'}
+const SH=0.45;            // blur sigma per px moved during half a frame
+const DT=1/60;            // half-frame (180deg shutter)
+
+// ---- text metrics (canvas, same faces as the DOM) ----
+const CX=document.createElement('canvas').getContext('2d');
+function ink(text,size,face='H',weight=900,ls=0){
+  if(face==='H'){CX.font=`${weight} ${size}px "Archivo Variable"`;CX.fontStretch='extra-condensed'}
+  else{CX.font=`${weight} ${size}px "Inter Tight Variable"`;CX.fontStretch='normal'}
+  CX.letterSpacing=ls+'px';
+  const m=CX.measureText(text);
+  return {L:m.actualBoundingBoxLeft,R:m.actualBoundingBoxRight,A:m.actualBoundingBoxAscent,D:m.actualBoundingBoxDescent,W:m.width}}
+function stext(parent,str,o){ // svg text element in its own svg box
+  const s=sv('svg',{class:'t',width:o.w||10,height:o.h||10},parent);
+  const t=sv('text',{x:o.x||0,y:o.y||0,fill:o.fill||WHITE},s);
+  t.textContent=str;
+  t.setAttribute('style',`font-family:${o.face==='I'?"'Inter Tight Variable'":"'Archivo Variable'"};font-weight:${o.weight||900};`+
+    `font-stretch:${o.face==='I'?'100%':'62.5%'};font-size:${o.size}px;letter-spacing:${o.ls||0}px;`+(o.anchor?`text-anchor:${o.anchor};`:''));
+  return {svg:s,t}}
+
+// ---- headline block: lines fitted to the column width, each in its own mask ----
+function makeLines(parent,lines,yCapTop,opt={}){
+  const gap=opt.gap||30, out=[];let prev=null;
+  for(const str of lines){
+    let m=ink(str,100);const size=Math.min(opt.max||2000,100*(opt.w||COLW)/(m.L+m.R));
+    m=ink(str,size);const cap=ink('H',size).A;
+    let base;
+    if(!prev)base=yCapTop+cap;
+    else base=Math.max(prev.base+prev.m.D+gap+cap, prev.base+prev.m.D+14+m.A, prev.base+gap+cap);
+    const x=(opt.center?(W-(m.L+m.R))/2:X0)+m.L;
+    const top=base-m.A-10, h=m.A+m.D+20;
+    const mask=el('div','m',parent,{left:'0px',top:top+'px',width:W+'px',height:h+'px'});
+    const inner=el('div','a',mask,{width:W+'px',height:h+'px'});
+    stext(inner,str,{x,y:m.A+10,size,w:W,h});
+    const L={str,size,base,m,cap,top,h,mask,inner,mb:mkMB(),x};
+    out.push(L);prev=L}
+  return out}
+
+// ---- label: red square + tracked caps + hairline rule ----
+function makeLabel(parent,str,yBase,opt={}){
+  const g=el('div','a',parent,{width:W+'px',height:H+'px'});
+  const size=opt.size||31, ls=size*.30;
+  const m=ink(str,size,'I',600,ls);
+  const sq=el('div','a',g,{left:X0+'px',top:(yBase-size*.72+1)+'px',width:'15px',height:'15px',background:RED,transformOrigin:'50% 50%'});
+  const tx=X0+34;
+  const tw=el('div','a',g,{left:'0px',top:'0px',width:W+'px',height:H+'px'});
+  const T=stext(tw,str,{x:tx,y:yBase,size,face:'I',weight:600,ls,w:W,h:H});
+  const r0=tx+m.W+18, r1=W-X0;
+  const rule=el('div','a',g,{left:r0+'px',top:(yBase-size*.36)+'px',width:Math.max(0,r1-r0)+'px',height:'2px',background:'rgba(246,240,234,.62)',transformOrigin:'0 50%'});
+  return {g,sq,tw,T,rule,size,ls,mb:mkMB()}}
+function drawLabel(L,t,tin,tout){
+  const u=t-tin;
+  const a=eOut(u/0.32), wipe=eOut3(u/0.5);
+  L.g.style.opacity=t<tin?0:1;
+  L.sq.style.transform=`scale(${eOut(u/0.25)})`;
+  L.T.t.style.letterSpacing=(L.size*lerp(.62,.30,eOut(u/0.7)))+'px';
+  let cl=100*(1-wipe), cr=0;
+  let ro=eOut(pr(u,0.10,0.6));
+  if(tout!==undefined&&t>tout){const v=eIn(pr(t,tout,0.22));cr=100*v;cl=0;ro=1-v;L.sq.style.transform=`scale(${1-v})`}
+  L.tw.style.clipPath=`inset(0 ${cl}% 0 ${cr}%)`;
+  L.rule.style.transform=`scaleX(${ro})`;
+}
+// ---- red box with tracked caps ----
+function makeBox(parent,str,yTop,opt={}){
+  const size=opt.size||46, ls=size*.06, h=opt.h||Math.round(size*1.9), pad=opt.pad||26;
+  const m=ink(str,size,'I',700,ls); const cap=ink('H',size,'I',700).A;
+  const w=Math.round(m.W-ls+pad*2);
+  const x=opt.center?(W-w)/2:X0;
+  const bg=el('div','a',parent,{left:x+'px',top:yTop+'px',width:w+'px',height:h+'px',background:RED,transformOrigin:'0 50%'});
+  const mask=el('div','m',parent,{left:x+'px',top:yTop+'px',width:w+'px',height:h+'px'});
+  const inner=el('div','a',mask,{width:w+'px',height:h+'px'});
+  stext(inner,str,{x:pad,y:h/2+cap/2,size,face:'I',weight:700,ls,w,h,fill:'#fff'});
+  return {bg,mask,inner,w,h,x,y:yTop,mb:mkMB(),mbb:mkMB()}}
+function drawBox(X,t,tin,tout){
+  const sx=t<tin?0:eExpo((t-tin)/0.42), sx0=t-DT<tin?0:eExpo((t-DT-tin)/0.42);
+  let org='0 50%', s=sx, s0=sx0;
+  const ty=v=>X.h*1.05*(1-eOut((v-tin-0.12)/0.42));
+  let y=ty(t), y0=ty(t-DT);
+  if(tout!==undefined&&t>tout){const v=u=>eIn(pr(u,tout+0.05,0.2));s=1-v(t);s0=1-v(t-DT);org='100% 50%';
+    const w=u=>-X.h*1.05*eIn(pr(u,tout,0.18));y=w(t);y0=w(t-DT)}
+  X.bg.style.transformOrigin=org;X.bg.style.transform=`scaleX(${s})`;X.bg.style.opacity=s>0.001?1:0;
+  setMB(X.bg,X.mbb,Math.abs(s-s0)*X.w*SH,0);
+  X.mask.style.opacity=(t>=tin+0.08)?1:0;
+  X.inner.style.transform=`translateY(${y}px)`;setMB(X.inner,X.mb,0,Math.abs(y-y0)*SH);
+}
+// line reveal from mask (slide up), optional exit up
+function drawLines(Ls,t,tin,stag,dur,tout){
+  Ls.forEach((L,i)=>{
+    const a=tin+i*stag;
+    const f=u=>{let y=u<a?L.h:L.h*(1-eOut((u-a)/dur));
+      if(tout!==undefined&&u>tout+i*0.035)y=-L.h*eIn4(pr(u,tout+i*0.035,0.2));return y};
+    const y=f(t),y0=f(t-DT);
+    L.inner.style.transform=`translateY(${y.toFixed(2)}px)`;
+    setMB(L.inner,L.mb,0,Math.abs(y-y0)*SH);
+    L.mask.style.display=(t<a-0.001)?'none':'block';
+  })}
+
+// ---------------------------------------------------------------------------------------------
+// LOGO (live): built once, bulbs + script driven per frame
+// ---------------------------------------------------------------------------------------------
+const LG=el('div','a',ST,{width:'410px',height:'162px',transformOrigin:'0 0'});
+LG.innerHTML=LOGO.svg({on:1,text:1,id:'L'});
+const LSVG=LG.querySelector('svg');
+const circ=[...LSVG.querySelectorAll('circle')]; // per bulb: base, glow, core
+const BG=[],BC=[];for(let i=0;i<LOGO.N;i++){BG.push(circ[i*3+1]);BC.push(circ[i*3+2])}
+const LTEXT=LSVG.querySelector('g[transform^="translate(-2.6"]');
+const LBODY=[...LSVG.querySelectorAll(':scope > path')];
+const LMB=mkMB();
+// incandescent response: rise ~35ms, decay ~110ms
+function therm(evts,t){let v=0,tp=-1e9,lv=0;
+  for(const [te,l] of evts){if(te>t)break;const dt=te-tp;const tau=lv>v?0.035:0.11;v=lv+(v-lv)*Math.exp(-dt/tau);tp=te;lv=l}
+  const tau=lv>v?0.035:0.11;return lv+(v-lv)*Math.exp(-(t-tp)/tau)}
+// chase: every third bulb dims on each step
+function chase(i,t,t0,step,dim){if(t<t0)return 1;const k=Math.floor((t-t0)/step);const ts=t0+k*step;
+  const cur=(i%3)===(k%3)?dim:1, prv=(i%3)===((k+2)%3)?dim:1;const tau=cur<prv?0.11:0.035;return cur+(prv-cur)*Math.exp(-(t-ts)/tau)}
+// opener power-up: three circuits on the 8ths b0.5/b1/b1.5 then all steady
+const PH=[B(0.5),B(1.0),B(1.5)];
+const TEXTEV=[[B(2.0),1],[B(2.0)+0.05,0.12],[B(2.25),0.85],[B(2.25)+0.035,0.25],[B(2.5),1]];
+function bulbLevel(i,t){
+  // opener
+  if(t<B(8.2)){let v=therm([[PH[i%3],1]],t);
+    if(t>B(6)){const k=Math.floor((t-B(6))/(P/2));const ts=B(6)+k*P/2;v*=1+0.45*Math.exp(-(t-ts)/0.09)} // flash on every strobe cut
+    if(t>B(7.5))v*=1+0.6*eIn(pr(t,B(7.5),B(0.5)));
+    return v}
+  // day sections: small logo
+  if(t<B(60)){const on=therm([[B(12)+0.03*(i%9),1]],t);return on*chase(i,t,B(12.5),P/2,0.42)}
+  // final + end hit
+  let v=chase(i,t,B(61),P/2,0.5);
+  if(t>B(64)&&t<B(72))v=chase(i,t,B(64),P/4,0.55);
+  if(t>=B(72)){v=1+0.9*Math.exp(-(t-B(72))/0.35);}
+  return v}
+function drawLogo(t){
+  // placement
+  let cx,cy,w,op=1,blur=0;
+  const big={cx:540,cy:840,w:880}, small={cx:540,cy:238,w:276}, fin={cx:540,cy:392,w:720};
+  if(t<B(8)){cx=big.cx;cy=big.cy;w=big.w*(1+0.025*eIO(t/B(8)));}
+  else if(t<B(12)){const u=pr(t,B(8),0.24);w=big.w*1.025*(1+3.2*eIn(u));cx=big.cx;cy=big.cy;op=1-eIn(pr(t,B(8)+0.06,0.18));
+    const u0=pr(t-DT,B(8),0.24);blur=Math.abs(eIn(u)-eIn(u0))*big.w*0.9;if(u>=1)op=0}
+  else if(t<B(60)){const u=eOut(pr(t,B(12),0.5));cx=small.cx;cy=small.cy+lerp(-14,0,u);w=small.w;op=u;}
+  else{const u=eIOq(pr(t,B(60),B(1.6)));cx=lerp(small.cx,fin.cx,u);cy=lerp(small.cy,fin.cy,u);w=lerp(small.w,fin.w,u);
+    if(t>B(72)){const v=Math.exp(-(t-B(72))/0.25)*Math.sin(Math.min(1,(t-B(72))/0.05)*Math.PI/2);w*=1+0.012*v}}
+  const s=w/410;LG.style.transform=`translate(${cx-205*s}px,${cy-81*s}px) scale(${s})`;LG.style.opacity=op;
+  LG.style.visibility=op<0.002?'hidden':'visible';
+  if(blur>0.3)LG.style.filter=`blur(${Math.min(blur,40).toFixed(1)}px)`;else LG.style.filter='none';
+  // bulbs
+  for(let i=0;i<LOGO.N;i++){const b=bulbLevel(i,t);
+    BC[i].setAttribute('opacity',Math.min(1,b).toFixed(3));BG[i].setAttribute('opacity',Math.min(1.6,b*0.85).toFixed(3));
+    const r=4.3+Math.max(0,b-1)*1.6;BC[i].setAttribute('r',r.toFixed(2));BG[i].setAttribute('r',(11+Math.max(0,b-1)*8).toFixed(2))}
+  // the sign body is only lit by its own bulbs in the dark room during the power-up
+  let lit=1;if(t<B(3)){let acc=0;for(let k=0;k<3;k++)acc+=therm([[PH[k],1]],t);lit=0.22+0.78*acc/3}
+  LBODY.forEach(p=>p.setAttribute('opacity',lit.toFixed(3)));
+  // script
+  let tx=1;if(t<B(3))tx=therm(TEXTEV,t);
+  if(t>=B(12)&&t<B(13))tx=therm([[B(12)+0.12,1]],t);
+  LTEXT.setAttribute('opacity',(0.16+0.84*clamp(tx,0,1.2)).toFixed(3));
+}
+
+// ---------------------------------------------------------------------------------------------
+// OPENER label under the marquee
+// ---------------------------------------------------------------------------------------------
+const OP=el('div','a',ST,{width:W+'px',height:H+'px',transformOrigin:'540px 840px'});
+const opSize=30, opLs=opSize*.42;
+const opM=ink('HAFTALIK PROGRAM',opSize,'I',600,opLs);
+const opY=840+880*162/410/2+92;
+const opTw=el('div','a',OP,{width:W+'px',height:H+'px'});
+stext(opTw,'HAFTALIK PROGRAM',{x:540+opLs/2,y:opY,size:opSize,face:'I',weight:600,ls:opLs,w:W,h:H,anchor:'middle'});
+const opRuleL=el('div','a',OP,{left:(540-opM.W/2-130)+'px',top:(opY-opSize*.36)+'px',width:'96px',height:'2px',background:'rgba(246,240,234,.6)',transformOrigin:'100% 50%'});
+const opRuleR=el('div','a',OP,{left:(540+opM.W/2+34)+'px',top:(opY-opSize*.36)+'px',width:'96px',height:'2px',background:'rgba(246,240,234,.6)',transformOrigin:'0 50%'});
+function drawOpener(t){
+  if(t>=B(8.6)){OP.style.display='none';return}OP.style.display='block';
+  const u=t-B(4);const w=eOut3(u/0.6);
+  opTw.style.clipPath=`inset(0 ${50*(1-w)}% 0 ${50*(1-w)}%)`;
+  opTw.firstChild.firstChild.style.letterSpacing=(opSize*lerp(.9,.42,eOut(u/0.9)))+'px';
+  const r=eOut(pr(u,0.15,0.6));opRuleL.style.transform=`scaleX(${r})`;opRuleR.style.transform=`scaleX(${r})`;
+  OP.style.opacity=t<B(4)?0:1;
+  if(t>B(8)){const v=pr(t,B(8),0.2);OP.style.opacity=1-eIn(v)*1.0;OP.style.transform=`scale(${1+2.5*eIn(v)})`}else OP.style.transform='none';
+}
+
+// ---------------------------------------------------------------------------------------------
+// DROP: BU HAFTA / NELER VAR?
+// ---------------------------------------------------------------------------------------------
+function makeSlam(str,cy){const g=el('div','a',ST,{width:W+'px',height:H+'px',transformOrigin:`540px ${cy}px`});
+  const Ls=makeLines(g,[str],0,{w:900,center:true});const L=Ls[0];
+  const dy=cy-(L.base-L.cap/2);g.style.top=dy+'px';
+  return {g,L,cy:cy,mb:mkMB()}}
+const SL1=makeSlam('BU HAFTA',905), SL2=makeSlam('NELER VAR?',905);
+function drawSlam(S,t,tin,tout){
+  if(t<tin||t>=tout){S.g.style.display='none';return}S.g.style.display='block';
+  const f=u=>1+0.32*(1-eExpo((u-tin)/0.3));
+  const s=f(t),s0=f(t-DT);
+  S.g.style.transformOrigin=`540px ${S.cy}px`;
+  S.g.style.transform=`scale(${s})`;S.g.style.opacity=clamp((t-tin)/0.05);
+  S.L.inner.style.transform='none';S.L.mask.style.overflow='visible';
+  const bl=Math.abs(s-s0)*600*0.5;S.g.style.filter=bl>0.4?`blur(${Math.min(bl,24).toFixed(1)}px)`:'none';
+}
+
+// ---------------------------------------------------------------------------------------------
+// DAY SECTIONS
+// ---------------------------------------------------------------------------------------------
+const DAYS=[
+ {b0:12,b1:24,label:'ÇARŞAMBA',lb:12,lines:['1+1','HER ŞEYDE'],hb:12.12,box:'ŞİŞELER DAHİL',bb:16,ex:'whip'},
+ {b0:24,b1:36,label:'CUMA',lb:24,lines:['EMİR','LUCA'],hb:24.12,box:'SAHNE ALIYOR',bb:28,ex:'dip'},
+ {b0:36,b1:48,label:'CUMARTESİ',lb:36.25,lines:['KUTSAL','CUMARTESİ'],hb:40,box:'EĞLENCE DİBİNE KADAR',bb:44,ex:'whip'},
+ {b0:48,b1:60,label:'PAZAR',lb:48,lines:['ÖĞRENCİ','GECESİ'],hb:48.12,box:'GİRİŞLER ÜCRETSİZ',bb:52,ex:'dip'},
+];
+const LABEL_Y=412, HEAD_TOP=486;
+DAYS.forEach(d=>{
+  d.g=el('div','a',ST,{width:W+'px',height:H+'px'});
+  d.lab=makeLabel(d.g,d.label,LABEL_Y);
+  d.Ls=makeLines(d.g,d.lines,HEAD_TOP,{gap:30});
+  const last=d.Ls[d.Ls.length-1];
+  d.bx=makeBox(d.g,d.box,Math.round(last.base+last.m.D+40));
+});
+function drawDay(d,t){
+  const t0=B(d.b0), t1=B(d.b1);
+  if(t<t0-0.01||t>=t1){d.g.style.display='none';return}d.g.style.display='block';
+  const tout=t1-0.2;
+  // slow life in the hold: drift up
+  const drift=-14*eIO(pr(t,t0,t1-t0));d.g.style.transform=`translateY(${drift.toFixed(2)}px)`;
+  drawLabel(d.lab,t,B(d.lb),tout);
+  drawLines(d.Ls,t,B(d.hb),0.075,0.5,tout);
+  drawBox(d.bx,t,B(d.bb),tout);
+}
+
+// ---------------------------------------------------------------------------------------------
+// FINAL: week table
+// ---------------------------------------------------------------------------------------------
+const FIN=el('div','a',ST,{width:W+'px',height:H+'px'});
+const finSize=29, finLs=finSize*.42;
+const finM=ink('HAFTALIK PROGRAM',finSize,'I',600,finLs);
+const finY=392+720*162/410/2+76;
+const finTw=el('div','a',FIN,{width:W+'px',height:H+'px'});
+stext(finTw,'HAFTALIK PROGRAM',{x:540+finLs/2,y:finY,size:finSize,face:'I',weight:600,ls:finLs,w:W,h:H,anchor:'middle'});
+const finRL=el('div','a',FIN,{left:(540-finM.W/2-150)+'px',top:(finY-finSize*.36)+'px',width:'116px',height:'2px',background:'rgba(246,240,234,.6)',transformOrigin:'100% 50%'});
+const finRR=el('div','a',FIN,{left:(540+finM.W/2+34)+'px',top:(finY-finSize*.36)+'px',width:'116px',height:'2px',background:'rgba(246,240,234,.6)',transformOrigin:'0 50%'});
+const ROWS=[['PZT',null],['SAL',null],['ÇAR','1+1 HER ŞEYDE','ŞİŞELER DAHİL'],['PER',null],['CUM','EMİR LUCA','SAHNE ALIYOR'],['CMT','KUTSAL CUMARTESİ','EĞLENCE DİBİNE KADAR'],['PAZ','ÖĞRENCİ GECESİ','GİRİŞLER ÜCRETSİZ']];
+const TX0=96, TX1=984, CX1=262;
+let ty=finY+58;
+const rowEls=[];
+const hl=(y)=>el('div','a',FIN,{left:TX0+'px',top:y+'px',width:(TX1-TX0)+'px',height:'1.5px',background:'rgba(246,240,234,.26)',transformOrigin:'0 50%'});
+const topRule=hl(ty);
+ROWS.forEach((r,i)=>{
+  const open=!!r[1], h=open?128:66;
+  const g=el('div','a',FIN,{width:W+'px',height:H+'px'});
+  const mask=el('div','m',g,{left:'0px',top:ty+'px',width:W+'px',height:h+'px'});
+  const inner=el('div','a',mask,{width:W+'px',height:h+'px'});
+  const dayS=26, dayLs=dayS*.2;
+  if(open){
+    const hs=67, hm=ink(r[1],hs), ss=23, sls=ss*.15;
+    const yb=16+hm.A+2;
+    stext(inner,r[0],{x:TX0,y:yb-hm.A/2+dayS*.36,size:dayS,face:'I',weight:700,ls:dayLs,w:W,h,fill:WHITE});
+    stext(inner,r[1],{x:CX1+hm.L,y:yb,size:hs,w:W,h,fill:WHITE});
+    stext(inner,r[2],{x:CX1,y:yb+12+ss*1.25,size:ss,face:'I',weight:600,ls:sls,w:W,h,fill:SALMON});
+    el('div','a',inner,{left:(TX0-22)+'px',top:'16px',width:'5px',height:(h-32)+'px',background:RED});
+  }else{
+    const yb=h/2+dayS*.36;
+    stext(inner,r[0],{x:TX0,y:yb,size:dayS,face:'I',weight:700,ls:dayLs,w:W,h,fill:'rgba(246,240,234,.42)'});
+    stext(inner,'KAPALI',{x:CX1,y:yb-1,size:23,face:'I',weight:600,ls:23*.26,w:W,h,fill:'rgba(246,240,234,.42)'});
+  }
+  ty+=h;const rule=hl(ty);
+  rowEls.push({g,mask,inner,h,rule,mb:mkMB()});
+});
+function drawFinal(t){
+  if(t<B(60.5)){FIN.style.display='none';return}FIN.style.display='block';
+  const u=t-B(61);const w=eOut3(u/0.6);
+  finTw.style.clipPath=`inset(0 ${50*(1-clamp(w))}% 0 ${50*(1-clamp(w))}%)`;
+  finTw.firstChild.firstChild.style.letterSpacing=(finSize*lerp(.9,.42,eOut(u/0.9)))+'px';
+  const r=eOut(pr(u,0.15,0.6));finRL.style.transform=`scaleX(${r})`;finRR.style.transform=`scaleX(${r})`;
+  finTw.style.opacity=u<0?0:1;
+  topRule.style.transform=`scaleX(${eOut(pr(t,B(61.5),0.7))})`;
+  rowEls.forEach((R,i)=>{const a=B(61.75+i*0.5);
+    const f=v=>v<a?R.h:R.h*(1-eOut((v-a)/0.55));
+    const y=f(t),y0=f(t-DT);R.inner.style.transform=`translateY(${y.toFixed(2)}px)`;setMB(R.inner,R.mb,0,Math.abs(y-y0)*SH);
+    R.mask.style.display=t<a?'none':'block';
+    R.rule.style.transform=`scaleX(${eOut(pr(t,a+0.05,0.7))})`;
+  });
+  const drift=-10*eIO(pr(t,B(62),B(14)));FIN.style.transform=`translateY(${drift.toFixed(2)}px)`;
+}
+
+// ---------------------------------------------------------------------------------------------
+window.render=function(t){
+  drawLogo(t);drawOpener(t);
+  drawSlam(SL1,t,B(8),B(10));drawSlam(SL2,t,B(10),B(12));
+  DAYS.forEach(d=>drawDay(d,t));
+  drawFinal(t);
+};
+window.__ready();
+if(location.hash){document.body.className='pv';render(parseFloat(location.hash.slice(1)))}
+</script></body></html>
