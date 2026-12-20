@@ -404,7 +404,8 @@ function PlanView({ v, me, teamMembers, openPoi }) {
                   {pts.map((p) => <li key={p.id}><button onClick={() => openPoi(p)} className="text-left hover:text-blue-700"><span className="font-medium">{p.name}</span> <span className="text-xs text-slate-400">{E.streetName(p)}</span></button></li>)}
                 </ol>
                 <div className="flex flex-wrap gap-2 mt-3">
-                  {E.walkLinks(pts, pr.isDriver).map((u, i, a) => <a key={i} target="_blank" rel="noreferrer" href={u} className="px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs font-semibold flex items-center gap-1"><Footprints className="w-3.5 h-3.5" />Yürüme rotası{a.length > 1 ? ' ' + (i + 1) : ''}</a>)}
+                  {E.walkLinks(pts, pr.isDriver).map((l, i) => <a key={i} target="_blank" rel="noreferrer" href={l.url} className="px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs font-semibold flex items-center gap-1"><Footprints className="w-3.5 h-3.5" />Rota {l.label}</a>)}
+                  <button onClick={() => E.spokeCsv(pts, `${plan.date}-${pr.name}`)} className="px-2.5 py-1.5 rounded-lg bg-indigo-50 border border-indigo-200 text-indigo-700 text-xs font-semibold flex items-center gap-1"><Route className="w-3.5 h-3.5" />Spoke için indir (CSV)</button>
                   <a target="_blank" rel="noreferrer" href={`https://wa.me/?text=${encodeURIComponent(E.personPlanText(plan, pr))}`} className="px-2.5 py-1.5 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-semibold flex items-center gap-1"><MessageCircle className="w-3.5 h-3.5" />WhatsApp</a>
                   <button onClick={() => navigator.clipboard?.writeText(E.personPlanText(plan, pr))} className="px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs font-semibold flex items-center gap-1"><Copy className="w-3.5 h-3.5" />Kopyala</button>
                 </div>
@@ -432,6 +433,7 @@ function FieldDayView({ v, me, openPoi }) {
   const done = pts.filter((p) => E.STATUS[E.statusOf(p.id)].visited).length;
   const sales = pts.filter((p) => E.statusOf(p.id) === 'satis').length;
   const quick = ['ziyaret', 'satis', 'tekrar', 'red', 'kapali'];
+  const next = pts.find((p) => !E.STATUS[E.statusOf(p.id)].visited);
 
   return (
     <div className="space-y-4 max-w-3xl mx-auto">
@@ -456,10 +458,31 @@ function FieldDayView({ v, me, openPoi }) {
                 {pr.isDriver ? <>🅿️ Park: {E.placeName(E.planPoi(plan.parkId))} · tur bitişi ~{E.fmtTime(pr.endT)}, sonra ekibi topla</> : <>⬇️ Bırakılış ~{E.fmtTime(pr.startT)} · ⬆️ Toplanma ~{E.fmtTime(pr.pickT)} ({E.placeName(E.planPoi(pr.ids[pr.ids.length - 1]))})</>}
               </p>
             ))}
-            <div className="flex flex-wrap gap-2 mt-3">
-              {E.walkLinks(pts, entries[0].pr.isDriver).map((u, i, a) => <a key={i} target="_blank" rel="noreferrer" href={u} className="px-3 py-2 rounded-xl bg-blue-600 text-white text-xs font-semibold flex items-center gap-1"><Navigation className="w-3.5 h-3.5" />Rotayı Google Maps'te aç{a.length > 1 ? ' ' + (i + 1) : ''}</a>)}
-            </div>
+            <details className="mt-3 text-xs">
+              <summary className="cursor-pointer font-semibold text-slate-600">Tüm rotayı açma seçenekleri (Google Maps parça parça / Spoke)</summary>
+              <div className="flex flex-wrap gap-2 mt-2">
+                {E.walkLinks(pts, entries[0].pr.isDriver).map((l, i) => <a key={i} target="_blank" rel="noreferrer" href={l.url} className="px-2.5 py-1.5 rounded-lg border border-slate-200 font-semibold flex items-center gap-1"><Footprints className="w-3.5 h-3.5" />Google Maps: {l.label}</a>)}
+                <button onClick={() => E.spokeCsv(pts, `${date}-${person}`)} className="px-2.5 py-1.5 rounded-lg bg-indigo-50 border border-indigo-200 text-indigo-700 font-semibold flex items-center gap-1"><Route className="w-3.5 h-3.5" />Spoke için indir (CSV)</button>
+                <button onClick={() => { navigator.clipboard?.writeText(E.coordList(pts)); window.alert('Liste kopyalandı'); }} className="px-2.5 py-1.5 rounded-lg border border-slate-200 font-semibold flex items-center gap-1"><Copy className="w-3.5 h-3.5" />Konum listesini kopyala</button>
+              </div>
+            </details>
           </div>
+
+          {next ? (
+            <div className="rounded-2xl p-4 text-white shadow-md" style={{ background: `linear-gradient(135deg, ${entries[0].pr.color}, #0f172a)` }}>
+              <div className="text-xs font-semibold uppercase opacity-80">Sıradaki durak · {pts.indexOf(next) + 1}/{pts.length}</div>
+              <div className="text-xl font-extrabold mt-1">{next.name}</div>
+              <div className="text-sm opacity-80">{[E.CATS[next.cat], E.streetName(next), E.mahName(next)].filter(Boolean).join(' · ')}</div>
+              <a target="_blank" rel="noreferrer" href={E.navLink(next)} className="mt-3 w-full py-3 rounded-xl bg-white text-slate-900 font-bold flex items-center justify-center gap-2"><Navigation className="w-5 h-5" />Google Maps'te aç ve git</a>
+              <div className="text-xs opacity-80 mt-3 mb-1.5">Sunumdan sonra sonucu işaretleyin, sıradaki durak otomatik gelir:</div>
+              <div className="grid grid-cols-2 gap-1.5">
+                {quick.map((k) => <button key={k} onClick={() => E.setStatus(next.id, k, { by: person })} className="py-2.5 rounded-xl bg-white/15 hover:bg-white/25 border border-white/20 text-sm font-semibold">{E.STATUS[k].label}</button>)}
+                <button onClick={() => openPoi(next)} className="py-2.5 rounded-xl bg-white/15 border border-white/20 text-sm font-semibold">Not ekle</button>
+              </div>
+            </div>
+          ) : (
+            <div className="rounded-2xl p-4 bg-emerald-600 text-white font-bold text-center">🎉 Tüm duraklar tamamlandı! {entries[0].pr.isDriver ? 'Araca dönüp ekibi toplayın.' : 'Toplanma noktasına geçin.'}</div>
+          )}
           <div className="space-y-2">
             {pts.map((p, i) => {
               const st = E.statusOf(p.id); const isDone = E.STATUS[st].visited;

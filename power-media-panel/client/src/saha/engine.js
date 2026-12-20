@@ -623,16 +623,41 @@ export function gmapsDir(points, mode) {
   const w = points.slice(1, -1);
   return `https://www.google.com/maps/dir/?api=1&origin=${f(points[0])}&destination=${f(points[points.length - 1])}${w.length ? '&waypoints=' + w.map(f).join('%7C') : ''}&travelmode=${mode}`;
 }
+// Google Maps telefonda bir bağlantıda en fazla 3 ara durak kabul eder (başlangıç + 3 + varış = 5 nokta).
+// Rota bu yüzden 5'er noktalık, birbirine bağlanan parçalara bölünür.
 export function walkLinks(pts, closed) {
   const all = closed ? pts.concat([pts[0]]) : pts; const out = [];
-  for (let i = 0; i < all.length - 1; i += 9) out.push(gmapsDir(all.slice(i, i + 10), 'walking'));
+  for (let i = 0; i < all.length - 1; i += 4) {
+    const part = all.slice(i, i + 5);
+    const n = pts.length;
+    const from = i + 1, to = Math.min(i + part.length, closed ? n + 1 : n);
+    out.push({ url: gmapsDir(part, 'walking'), label: closed && to > n ? `${from}. durak → araç` : `${from}–${to}. durak` });
+  }
   return out;
 }
+export const navLink = (p) => `https://www.google.com/maps/dir/?api=1&destination=${p.lat.toFixed(6)},${p.lng.toFixed(6)}&travelmode=walking`;
+
+// Spoke Route Planner için içe aktarma dosyası (CSV)
+export function spokeCsv(pts, title) {
+  const q = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+  const rows = [['Name', 'Address', 'Latitude', 'Longitude', 'Notes']];
+  pts.forEach((p, i) => rows.push([
+    `${i + 1}. ${p.name || 'İşletme'}`,
+    [streetName(p), mahName(p) && mahName(p) + ' Mah.', distName(p), 'Samsun'].filter(Boolean).join(', '),
+    p.lat.toFixed(6), p.lng.toFixed(6), CATS[p.cat] || ''
+  ]));
+  const csv = '\ufeff' + rows.map((r) => r.map(q).join(',')).join('\n');
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+  a.download = (title || 'rota') + '.csv'; a.click();
+}
+export const coordList = (pts) => pts.map((p, i) => `${i + 1}. ${p.name || 'İşletme'} — ${p.lat.toFixed(6)}, ${p.lng.toFixed(6)}`).join('\n');
+
 export function personPlanText(plan, pr) {
   const pts = pr.ids.map(planPoi).filter(Boolean); const park = planPoi(plan.parkId);
   const L = [`📅 ${fmtDate(plan.date)} — ${pr.name} (${pts.length} ziyaret)`];
   L.push(pr.isDriver ? `🅿️ Aracı park et: ${placeName(park)}` : `⬇️ Bırakılış ~${fmtTime(pr.startT)}: ${placeName(pts[0])}`);
-  pts.forEach((p, i) => L.push(`${i + 1}. ${placeName(p)} — https://maps.google.com/?q=${p.lat.toFixed(6)},${p.lng.toFixed(6)}`));
+  pts.forEach((p, i) => L.push(`${i + 1}. ${placeName(p)}\n   📍 ${navLink(p)}`));
   L.push(pr.isDriver ? `🔁 Tur bitince (~${fmtTime(pr.endT)}) araca dön ve ekibi topla.` : `⬆️ Toplanma ~${fmtTime(pr.pickT)}: ${placeName(pts[pts.length - 1])}`);
   return L.join('\n');
 }
