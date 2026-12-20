@@ -25,6 +25,8 @@ app.use('/api/auth', require('./routes/auth'));
 app.use('/api/prospects', requireAuth, requireRoles('pazarlama'), require('./routes/prospects'));
 app.use('/api/search', requireAuth, require('./routes/search'));
 app.use('/api/perf', requireAuth, require('./routes/perf'));
+// Harita verisi (herkese açık OSM verisi, sabit sorgular, sunucuda önbellekli)
+app.use('/api/saha-geo', require('./routes/sahaGeo'));
 app.use('/api/saha', requireAuth, require('./routes/saha'));
 app.use('/api', requireAuth, require('./routes/ops'));
 

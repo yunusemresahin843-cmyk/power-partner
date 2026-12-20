@@ -25,7 +25,8 @@ export default function FieldMap({ v, mode = 'regions', dist, mah, street, metri
 
   useEffect(() => {
     const map = L.map(ref.current, { preferCanvas: true, zoomControl: true }).fitBounds(SAMSUN_VIEW);
-    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '&copy; OpenStreetMap katkıcıları' }).addTo(map);
+    // OpenStreetMap'in kendi karo sunucusu bu panele erişimi engelledi (403); Esri sokak haritası kullanılıyor
+    L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', { maxZoom: 19, maxNativeZoom: 19, attribution: 'Harita &copy; Esri, HERE, Garmin, &copy; OpenStreetMap katkıcıları' }).addTo(map);
     const canvas = L.canvas({ padding: 0.3 });
     const g = { area: L.layerGroup().addTo(map), mask: L.layerGroup().addTo(map), street: L.layerGroup().addTo(map), poi: L.layerGroup().addTo(map), plan: L.layerGroup().addTo(map), start: L.layerGroup().addTo(map) };
     map.on('click', (e) => { if (cb.current.pickMode) cb.current.onPick?.(e.latlng); });

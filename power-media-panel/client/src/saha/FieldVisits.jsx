@@ -4,6 +4,7 @@ import {
   Navigation, Phone, MessageCircle, Copy, Save, Car, Footprints, X, CheckCircle2, RefreshCw, Info, Printer
 } from 'lucide-react';
 import FieldMap from './FieldMap';
+import ProgressMap from './ProgressMap';
 import * as E from './engine';
 
 const useSaha = () => useSyncExternalStore(E.subscribe, E.getVersion);
@@ -540,6 +541,7 @@ function ProgressView({ v }) {
         <Kpi label="Satış oranı" value={'%' + E.pct(s.sale, s.visited)} tone="green" />
         <Kpi label="Samsun tamamlanma" value={'%' + s.cov} />
       </div>
+      <ProgressMap v={v} />
       <div className="grid lg:grid-cols-2 gap-4">
         <div className="bg-white border border-slate-200 rounded-2xl shadow-xs overflow-hidden">
           <div className="px-4 py-2.5 bg-slate-50 border-b border-slate-200 font-semibold text-sm text-slate-700">İlçelere göre ilerleme</div>

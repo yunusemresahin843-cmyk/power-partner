@@ -1,14 +1,16 @@
 // Saha Ziyaret motoru: veri yükleme (OpenStreetMap/Overpass + CRM), bölge ataması,
 // ziyaret kayıtları (ekip senkronlu) ve günlük rota planlayıcı.
 // React bileşenleri `subscribe` ile değişiklikleri dinler.
+import { buildQuery, geoKey } from './queries.mjs';
 
 const OVERPASS = [
   'https://overpass-api.de/api/interpreter',
-  'https://overpass.kumi.systems/api/interpreter',
+  'https://overpass.private.coffee/api/interpreter',
   'https://maps.mail.ru/osm/tools/overpass/api/interpreter'
 ];
 const CACHE_DAYS = 14;
 const API = '/api/saha';
+const GEO = '/api/saha-geo';
 // Power Media oturum anahtarı her istekle gönderilir
 const authHeaders = (extra = {}) => ({ ...extra, 'X-Session-Token': localStorage.getItem('pm_session_token') || '' });
 
@@ -154,20 +156,31 @@ export const S = {
 };
 const setLoading = (t) => { S.loading = t || ''; bump(); };
 
-async function overpass(query, cacheKey, label) {
-  if (cacheKey) { const c = await idb.get(cacheKey); if (c && c.d?.elements?.length && Date.now() - c.t < CACHE_DAYS * 864e5) return c.d; }
-  let lastErr;
-  for (const ep of OVERPASS) {
-    try {
-      setLoading(label);
-      const r = await fetch(ep, { method: 'POST', body: 'data=' + encodeURIComponent(query), headers: { 'Content-Type': 'application/x-www-form-urlencoded' } });
-      if (!r.ok) throw new Error('HTTP ' + r.status);
-      const d = await r.json();
-      if (cacheKey && d.elements?.length) await idb.set(cacheKey, { t: Date.now(), d });
-      return d;
-    } catch (e) { lastErr = e; }
+// Harita verisi önce panel sunucusundan (ekip ortak önbelleği), olmazsa doğrudan Overpass'tan alınır.
+async function geo(kind, params, force, label) {
+  const key = 'g:' + geoKey(kind, params);
+  if (!force) { const c = await idb.get(key); if (c && c.d?.elements?.length && Date.now() - c.t < CACHE_DAYS * 864e5) return c.d; }
+  setLoading(label);
+  const qs = new URLSearchParams({ ...params, ...(force ? { fresh: '1' } : {}) }).toString();
+  let d = null, lastErr;
+  try {
+    const r = await fetch(GEO + '/' + kind + (qs ? '?' + qs : ''));
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    d = await r.json();
+  } catch (e) { lastErr = e; }
+  if (!d) {
+    const query = buildQuery(kind, params);
+    for (const ep of OVERPASS) {
+      try {
+        const r = await fetch(ep, { method: 'POST', body: 'data=' + encodeURIComponent(query), headers: { 'Content-Type': 'application/x-www-form-urlencoded' } });
+        if (!r.ok) throw new Error('HTTP ' + r.status);
+        d = await r.json(); break;
+      } catch (e) { lastErr = e; }
+    }
   }
-  throw new Error('Harita verisi sunucusuna ulaşılamadı (' + (lastErr?.message || '?') + '). Birkaç dakika sonra tekrar deneyin.');
+  if (!d) throw new Error('Harita verisi sunucusuna ulaşılamadı (' + (lastErr?.message || '?') + '). Birkaç dakika sonra tekrar deneyin.');
+  if (d.elements?.length) await idb.set(key, { t: Date.now(), d });
+  return d;
 }
 
 // ------------------------------------------------------------------ kayıtlar + ekip senkronu
@@ -311,18 +324,11 @@ function similar(a, b) {
 }
 
 async function loadDistricts(force) {
-  const q = `[out:json][timeout:120];
-(area["ISO3166-2"="TR-55"]; area["boundary"="administrative"]["admin_level"="4"]["name"="Samsun"];)->.il;
-rel(area.il)["boundary"="administrative"]["admin_level"="6"];
-out tags geom;`;
-  const d = await overpass(q, force ? null : 'districts', 'Samsun ilçe sınırları indiriliyor');
-  if (force && d.elements?.length) await idb.set('districts', { t: Date.now(), d });
+  const d = await geo('districts', {}, force, 'Samsun ilçe sınırları indiriliyor');
   if (!d.elements?.length) throw new Error('Samsun ilçe sınırları harita sunucusundan boş geldi. "Veriyi yenile" ile tekrar deneyin.');
   S.districts = d.elements.map(relToArea).filter(Boolean).sort((a, b) => a.name.localeCompare(b.name, 'tr'));
   S.distById = new Map(S.districts.map((x) => [x.id, x]));
 }
-const POI_FILTER = `nwr(area.a)["amenity"~"^(cafe|restaurant|fast_food|food_court|bar|pub|biergarten|ice_cream)$"];
-  nwr(area.a)["shop"~"^(pastry|confectionery|coffee|bakery)$"];`;
 // Hangi işletmenin hangi bölgede olduğunu harita sunucusu hesaplar (sınır içi testi sunucuda yapılır)
 function parseMembership(d) {
   const m = new Map(); let cur = null;
@@ -333,34 +339,14 @@ function parseMembership(d) {
   return m;
 }
 async function loadDistrictMembership(force) {
-  const q = `[out:json][timeout:180];
-(area["ISO3166-2"="TR-55"]; area["boundary"="administrative"]["admin_level"="4"]["name"="Samsun"];)->.il;
-rel(area.il)["boundary"="administrative"]["admin_level"="6"]->.ds;
-foreach.ds->.d(
-  .d out tags;
-  .d map_to_area->.a;
-  (
-  ${POI_FILTER}
-  );
-  out ids;
-);`;
   try {
-    const d = await overpass(q, force ? null : 'distmem2', 'İşletmeler ilçelere yerleştiriliyor');
-    if (force && d.elements?.length) await idb.set('distmem2', { t: Date.now(), d });
+    const d = await geo('distmem', {}, force, 'İşletmeler ilçelere yerleştiriliyor');
     S.distMem = parseMembership(d);
   } catch { S.distMem = new Map(); }
 }
 
 async function loadPois(force) {
-  const q = `[out:json][timeout:180];
-(area["ISO3166-2"="TR-55"]; area["boundary"="administrative"]["admin_level"="4"]["name"="Samsun"];)->.il;
-(
-  nwr(area.il)["amenity"~"^(cafe|restaurant|fast_food|food_court|bar|pub|biergarten|ice_cream)$"];
-  nwr(area.il)["shop"~"^(pastry|confectionery|coffee|bakery)$"];
-);
-out center tags;`;
-  const d = await overpass(q, force ? null : 'pois', 'Samsun\'daki kafe ve restoranlar indiriliyor');
-  if (force && d.elements?.length) await idb.set('pois', { t: Date.now(), d });
+  const d = await geo('pois', {}, force, 'Samsun\'daki kafe ve restoranlar indiriliyor');
   for (const [k, p] of S.pois) if (p.src === 'osm') S.pois.delete(k);
   for (const el of d.elements) {
     const t = el.tags || {}; const cat = catOf(t); if (!cat) continue;
@@ -437,14 +423,8 @@ export function boot(force = false) {
 export async function loadMahalle(dist) {
   if (!dist) return [];
   if (S.mahByDist.has(dist.id)) return S.mahByDist.get(dist.id);
-  const q = `[out:json][timeout:120];
-area(${3600000000 + dist.osmId})->.d;
-rel(area.d)["boundary"="administrative"]["admin_level"~"^(7|8|9|10)$"];
-out tags geom;
-node(area.d)["place"~"^(suburb|neighbourhood|quarter|village)$"];
-out tags;`;
   try {
-    const d = await overpass(q, 'mah:' + dist.osmId, dist.name + ' mahalleleri indiriliyor');
+    const d = await geo('mah', { osm: dist.osmId }, false, dist.name + ' mahalleleri indiriliyor');
     const rels = d.elements.filter((e) => e.type === 'relation').map(relToArea).filter(Boolean).filter((a) => inBBox(a.label, dist.bbox));
     const byLvl = {};
     for (const a of rels) (byLvl[a.adminLevel] = byLvl[a.adminLevel] || []).push(a);
@@ -459,18 +439,7 @@ out tags;`;
     const pois = [...S.pois.values()].filter((p) => p.distId === dist.id);
     let mem = new Map();
     if (mahs.length && !mahs[0].pseudo) {
-      const mq = `[out:json][timeout:180];
-area(${3600000000 + dist.osmId})->.d;
-rel(area.d)["boundary"="administrative"]["admin_level"="${lvl}"]->.ms;
-foreach.ms->.m(
-  .m out tags;
-  .m map_to_area->.a;
-  (
-  ${POI_FILTER}
-  );
-  out ids;
-);`;
-      try { mem = parseMembership(await overpass(mq, 'mahmem2:' + dist.osmId + ':' + lvl, dist.name + ' işletmeleri mahallelere yerleştiriliyor')); } catch { /* sınır testine düş */ }
+      try { mem = parseMembership(await geo('mahmem', { osm: dist.osmId, lvl }, false, dist.name + ' işletmeleri mahallelere yerleştiriliyor')); } catch { /* sınır testine düş */ }
     }
     for (const p of pois) {
       p.mahId = null;
@@ -496,11 +465,9 @@ export async function loadStreets(mah) {
   if (S.streetsByMah.has(mah.id)) return S.streetsByMah.get(mah.id);
   const b = mah.bbox; if (!b) return null;
   const pad = 0.0015;
-  const q = `[out:json][timeout:90];
-way["highway"~"^(primary|secondary|tertiary|residential|unclassified|living_street|pedestrian|trunk|primary_link|secondary_link|tertiary_link|service|footway)$"]["name"](${b.s - pad},${b.w - pad},${b.n + pad},${b.e + pad});
-out tags geom;`;
+  const r4 = (x) => Math.round(x * 1e4) / 1e4;
   try {
-    const d = await overpass(q, 'st:' + mah.id, mah.name + ' sokakları indiriliyor');
+    const d = await geo('streets', { s: r4(b.s - pad), w: r4(b.w - pad), n: r4(b.n + pad), e: r4(b.e + pad) }, false, mah.name + ' sokakları indiriliyor');
     const ways = d.elements.filter((e) => e.geometry).map((e) => ({ id: e.id, name: e.tags.name, key: normStreet(e.tags.name), pts: e.geometry.map((g) => ({ lat: g.lat, lng: g.lon })) }));
     const byKey = new Map();
     for (const w of ways) { if (!byKey.has(w.key)) byKey.set(w.key, { key: w.key, name: w.name, ways: [] }); byKey.get(w.key).ways.push(w); }
