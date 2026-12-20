@@ -63,6 +63,11 @@ function BizModal({ p, me, onClose }) {
           <div className="min-w-0">
             <h3 className="font-bold text-lg text-slate-900 truncate">{p.name || '(isimsiz)'}</h3>
             <p className="text-xs text-slate-500">{[E.CATS[p.cat], E.streetName(p), E.mahName(p), E.distName(p)].filter(Boolean).join(' · ')}</p>
+            {E.exclReasonOf(p) && (
+              <p className={`text-xs mt-1 font-semibold ${E.excluded(p) ? 'text-rose-700' : 'text-slate-500'}`}>
+                {E.excluded(p) ? '⛔ Hedef dışı: ' : 'ℹ️ Otomatik işaret: '}{E.exclReasonOf(p)}{!E.excluded(p) && ' (siz hedefe aldınız)'}
+              </p>
+            )}
             {d.plannedFor && <p className="text-xs text-blue-700 mt-1 font-medium">📅 {E.fmtDate(d.plannedFor)}{d.assignee ? ' · ' + d.assignee : ''}</p>}
           </div>
           <button onClick={onClose} className="p-1.5 rounded-lg hover:bg-slate-100 h-fit"><X className="w-5 h-5 text-slate-500" /></button>
@@ -83,6 +88,9 @@ function BizModal({ p, me, onClose }) {
           <div className="flex flex-wrap gap-2">
             <button onClick={() => { E.setNote(p.id, note); onClose(); }} className="px-3 py-2 rounded-xl bg-slate-900 text-white text-sm font-semibold flex items-center gap-1.5"><Save className="w-4 h-4" />Notu kaydet</button>
             <a target="_blank" rel="noreferrer" href={`https://www.google.com/maps/dir/?api=1&destination=${p.lat},${p.lng}&travelmode=walking`} className="px-3 py-2 rounded-xl border border-slate-200 text-sm font-semibold flex items-center gap-1.5"><Navigation className="w-4 h-4" />Yol tarifi</a>
+            {E.excluded(p)
+              ? <button onClick={() => { E.setExcluded(p.id, false); onClose(); }} className="px-3 py-2 rounded-xl border border-emerald-200 bg-emerald-50 text-emerald-700 text-sm font-semibold">Yine de hedefe al</button>
+              : <button onClick={() => { E.setExcluded(p.id, true); onClose(); }} className="px-3 py-2 rounded-xl border border-rose-200 bg-rose-50 text-rose-700 text-sm font-semibold">Hedef dışı bırak (zincir / kamu)</button>}
             {p.phone && <a href={`tel:${p.phone.replace(/\s/g, '')}`} className="px-3 py-2 rounded-xl border border-slate-200 text-sm font-semibold flex items-center gap-1.5"><Phone className="w-4 h-4" />Ara</a>}
           </div>
           {(d.history || []).length > 0 && (
@@ -175,6 +183,9 @@ function RegionsView({ v, me, openPoi }) {
               <button onClick={() => setMetric('count')} className={`px-3 py-1.5 rounded-lg ${metric === 'count' ? 'bg-white shadow-xs text-blue-700' : 'text-slate-600'}`}>Renk: işletme sayısı</button>
               <button onClick={() => setMetric('coverage')} className={`px-3 py-1.5 rounded-lg ${metric === 'coverage' ? 'bg-white shadow-xs text-blue-700' : 'text-slate-600'}`}>Renk: gezilme oranı</button>
             </div>
+            <button onClick={() => E.setShowExcluded(!E.S.showExcluded)} className={`text-xs font-semibold px-3 py-2 rounded-xl border ${E.S.showExcluded ? 'bg-rose-50 border-rose-200 text-rose-700' : 'bg-white border-slate-200 text-slate-600'}`}>
+              {E.S.showExcluded ? 'Zincir & kamu gösteriliyor' : `Zincir & kamu gizli (${E.excludedCount()})`}
+            </button>
             <button onClick={() => setPick(!pick)} className={`text-xs font-semibold px-3 py-2 rounded-xl border flex items-center gap-1 ${pick ? 'bg-blue-600 text-white border-blue-600' : 'bg-white border-slate-200 text-slate-700'}`}>
               <Plus className="w-3.5 h-3.5" />{pick ? 'Haritada yerine tıklayın…' : 'Haritada olmayan işletme ekle'}
             </button>
@@ -237,7 +248,7 @@ function RegionsView({ v, me, openPoi }) {
                 {streetPois.filter(E.visible).sort((a, b) => (a.name || '').localeCompare(b.name || '', 'tr')).map((p) => (
                   <button key={p.id} onClick={() => openPoi(p)} className="w-full text-left px-3 py-2 hover:bg-blue-50/50 flex items-center justify-between gap-2">
                     <div className="min-w-0"><div className="font-semibold text-sm text-slate-800 truncate">{p.name || '(isimsiz)'}</div><div className="text-[11px] text-slate-500">{E.CATS[p.cat]}{!street && E.streetName(p) ? ' · ' + E.streetName(p) : ''}</div></div>
-                    <StatusBadge st={E.statusOf(p.id)} />
+                    {E.excluded(p) ? <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full border bg-rose-50 text-rose-700 border-rose-200 whitespace-nowrap">Hedef dışı</span> : <StatusBadge st={E.statusOf(p.id)} />}
                   </button>
                 ))}
               </div>
@@ -320,7 +331,7 @@ function PlanView({ v, me, teamMembers, openPoi }) {
           </div>
           <div className="flex items-center gap-2 text-xs text-slate-500">İşletme başına sunum süresi <input type="number" value={visitMin} onChange={(e) => setVisitMin(e.target.value)} className="w-16 border border-slate-200 rounded px-1.5 py-1" /> dk</div>
           <div className="space-y-1 text-xs text-slate-600">
-            <label className="flex items-center gap-2"><input type="checkbox" checked={opts.noChains} onChange={(e) => setOpts({ ...opts, noChains: e.target.checked })} />Zincir markaları (McDonald's vb.) dahil etme</label>
+            <p className="text-slate-500">⛔ Zincir/franchise markalar (Kolombiya, Kahve Dünyası, Simit Sarayı vb.), belediye ve kurum işletmeleri otomatik olarak plana alınmaz.</p>
             <label className="flex items-center gap-2"><input type="checkbox" checked={opts.noUnnamed} onChange={(e) => setOpts({ ...opts, noUnnamed: e.target.checked })} />İsmi olmayan kayıtları dahil etme</label>
             <label className="flex items-center gap-2"><input type="checkbox" checked={opts.revisit} onChange={(e) => setOpts({ ...opts, revisit: e.target.checked })} />“Tekrar gidilecek” işletmeleri de dahil et</label>
           </div>

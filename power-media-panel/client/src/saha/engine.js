@@ -150,7 +150,7 @@ const bump = () => { version++; listeners.forEach((f) => f()); };
 export const S = {
   districts: [], distById: new Map(), pois: new Map(), mahByDist: new Map(), mahById: new Map(), streetsByMah: new Map(),
   cats: new Set(JSON.parse(localStorage.getItem('saha_cats2') || 'null') || DEFAULT_CATS),
-  loading: '', error: '', ready: false, online: false, syncState: 'yerel'
+  loading: '', error: '', ready: false, showExcluded: false, online: false, syncState: 'yerel'
 };
 const setLoading = (t) => { S.loading = t || ''; bump(); };
 
@@ -220,7 +220,49 @@ export function putRec(id, kind, data, deleted = false) {
 export const statusOf = (pid) => rec('biz:' + pid)?.data.status || 'yeni';
 export const bizData = (pid) => rec('biz:' + pid)?.data || {};
 export const areaData = (key) => rec('area:' + key)?.data || {};
-export const visible = (p) => S.cats.has(p.cat);
+// ---------------------------------------------------------------- hedef dışı işletmeler
+// Zincir/franchise ve kamu işletmelerinde satın alma yetkilisi bulunmaz: sayılara, haritaya ve plana girmezler.
+const CHAINS = [
+  'kolombiya', 'kahve dünyası', 'starbucks', 'caribou', 'gloria jean', 'espresso lab', 'tchibo', 'caffè nero', 'caffe nero',
+  'costa coffee', 'dunkin', 'krispy kreme', 'coffy', 'kahve diyarı', 'brew mood', 'arabica', 'walter', 'mackbear', 'cup of joy', 'petra roasting',
+  'simit sarayı', 'mado', 'özsüt', 'saray muhallebicisi', 'pelit', 'tavuk dünyası', 'köfteci yusuf', 'baydöner', 'bay döner', 'usta dönerci',
+  'komagene', 'hd iskender', 'bereket döner', 'dürümzade', 'mcdonald', 'burger king', 'kfc', 'popeyes', 'domino', 'pizza hut', 'little caesars',
+  'sbarro', 'arby', 'subway', 'carl s jr', 'wendy', 'big chefs', 'bigchefs', 'midpoint', 'cookshop', 'günaydın', 'nusret', 'nusr et', 'develi',
+  'pidem', 'çılgın dönerci', 'doyuyo', 'maydonoz', 'kasap döner', 'etiler köfte', 'sushico', 'wok to walk', 'chicken world', 'pasaport pizza',
+  'pizza lazza', 'tostçu erol', 'bursa kebap evi', 'dominos', 'golden chicken', 'max burger', 'by döner', 'kahve durağı', 'mavi köşk',
+  'öncü döner', 'sultanahmet köftecisi', 'tarihi sultanahmet', 'hacıoğlu', 'kebapçı iskender', 'damla künefe', 'elif künefe', 'hafız mustafa', 'koska',
+  'cafe nero', 'starbucks coffee'
+];
+const PUBLIC_RE = /belediye|büyükşehir|valilik|kaymakamlık|üniversite|ünv\.|kyk|yurdu|öğretmenevi|ogretmenevi|polisevi|orduevi|askeri|jandarma|hastane|yemekhane|aşevi|kent lokantası|halk lokantası|sosyal tesis|dernek|vakfı|kızılay|sgk|tcdd|meslek yüksek|lisesi|okulu|kantin/i;
+const normKey = (s) => trLower(s).replace(/[^a-zçğıöşü0-9 ]/g, ' ').replace(/\s+/g, ' ').trim();
+const GENERIC = new Set(['cafe', 'kafe', 'kafeterya', 'coffee', 'kahve', 'kahvesi', 'restaurant', 'restoran', 'lokanta', 'lokantası', 've', 'the', 'pastane', 'pastanesi', 'pastanesı', 'börek', 'döner', 'kebap', 'pide', 'şube', 'şubesi']);
+function chainKey(name) {
+  const toks = normKey(name).split(' ').filter((x) => x && !GENERIC.has(x));
+  return toks.length >= 2 ? toks.slice(0, 2).join(' ') : normKey(name);
+}
+function classifyPois() {
+  const cnt = new Map();
+  for (const p of S.pois.values()) if (p.name) { const k = chainKey(p.name); cnt.set(k, (cnt.get(k) || 0) + 1); }
+  for (const p of S.pois.values()) {
+    const n = ' ' + normKey(p.name) + ' ';
+    p.exclReason = null;
+    if (p.src === 'manual') continue;
+    if (p.pub || PUBLIC_RE.test(p.name || '')) p.exclReason = 'Kamu / kurum işletmesi';
+    else if (p.foodCourt) p.exclReason = 'AVM yemek katı';
+    else if (p.chain || CHAINS.some((c) => n.includes(' ' + c + ' ') || n.startsWith(' ' + c))) p.exclReason = 'Zincir / franchise';
+    else if (p.name && cnt.get(chainKey(p.name)) >= 3) p.exclReason = `Zincir (Samsun'da ${cnt.get(chainKey(p.name))} şube)`;
+  }
+}
+export function excluded(p) {
+  const d = bizData(p.id);
+  if (d.excluded) return true;
+  return !!p.exclReason && !d.forceInclude;
+}
+export const exclReasonOf = (p) => (bizData(p.id).excluded ? 'Elle hedef dışı bırakıldı' : p.exclReason);
+export function setExcluded(pid, on) { const d = bizData(pid); putRec('biz:' + pid, 'biz', { status: 'yeni', ...d, excluded: !!on, forceInclude: !on }); }
+export function setShowExcluded(v) { S.showExcluded = !!v; bump(); }
+export const excludedCount = () => [...S.pois.values()].filter((p) => p.distId && S.cats.has(p.cat) && excluded(p)).length;
+export const visible = (p) => S.cats.has(p.cat) && (S.showExcluded || !excluded(p));
 export function setCats(list) { S.cats = new Set(list); localStorage.setItem('saha_cats2', JSON.stringify(list)); bump(); }
 
 export function setStatus(pid, st, { note, by } = {}) {
@@ -292,6 +334,8 @@ out center tags;`;
     const lat = el.lat ?? el.center?.lat, lng = el.lon ?? el.center?.lon; if (lat == null) continue;
     const id = 'osm:' + el.type[0] + el.id;
     S.pois.set(id, { id, src: 'osm', cat, lat, lng, name: t.name || t['name:tr'] || '', chain: !!(t.brand || t['brand:wikidata']),
+      pub: /belediye|büyükşehir|valilik|bakanlığ|müdürlüğ|üniversite|kamu/i.test(`${t.operator || ''} ${t['operator:type'] || ''}`) || ['public', 'government'].includes(t['operator:type']),
+      foodCourt: t.amenity === 'food_court',
       phone: t.phone || t['contact:phone'] || '', insta: t['contact:instagram'] || '', addrStreet: t['addr:street'] || '' });
   }
 }
@@ -338,6 +382,7 @@ export function boot(force = false) {
       await loadDistricts(force);
       await loadPois(force);
       loadManual();
+      classifyPois();
       assignDistricts();
       S.ready = true;
     } catch (e) {
@@ -526,7 +571,7 @@ export function candidates(o) {
     if (!visible(p)) return false;
     const st = statusOf(p.id);
     if (!(st === 'yeni' || (o.revisit && st === 'tekrar'))) return false;
-    if (o.noChains && p.chain) return false;
+    if (excluded(p)) return false;
     if (o.noUnnamed && !p.name) return false;
     if (o.distId && p.distId !== o.distId) return false;
     if (o.mahId && p.mahId !== o.mahId) return false;
