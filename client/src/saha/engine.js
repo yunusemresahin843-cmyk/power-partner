@@ -186,6 +186,15 @@ async function sync() {
     const r = await fetch(API + '/records?since=' + since);
     if (!r.ok || !(r.headers.get('content-type') || '').includes('json')) throw new Error('okuma');
     const d = await r.json();
+    // Sunucu sıfırlanmışsa (kimlik değişti ve sunucuda bizdekinden az kayıt var) tüm yerel kayıtları geri yükle
+    const prevInst = localStorage.getItem('saha_instance');
+    if (d.instance && prevInst && d.instance !== prevInst && d.total < recs.size) {
+      for (const id of recs.keys()) pending.add(id);
+      localStorage.setItem('saha_instance', d.instance);
+      since = 0; persist();
+      setTimeout(sync, 50);
+    }
+    if (d.instance) localStorage.setItem('saha_instance', d.instance);
     let changed = false;
     for (const rec of d.records) {
       const cur = recs.get(rec.id);
