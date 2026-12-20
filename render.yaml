@@ -1,0 +1,16 @@
+# Saha Ziyaret modülünü (/saha) Render'da ücretsiz yayınlamak için.
+# Render: New + → Blueprint → bu depo.
+services:
+  - type: web
+    name: power-saha
+    runtime: node
+    plan: free
+    region: frankfurt
+    buildCommand: npm ci && npm run build
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: SAHA_ONLY
+        value: "1"

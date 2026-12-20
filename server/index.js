@@ -39,6 +39,11 @@ app.get('/api/health', (req, res) => {
   });
 });
 
+// Yalnızca saha modülü olarak yayınlanan kurulumlarda ana sayfa /saha'ya gider
+if (process.env.SAHA_ONLY) {
+  app.get('/', (req, res) => res.redirect('/saha'));
+}
+
 // Serve frontend in production if built
 const clientDist = path.join(__dirname, '../client/dist');
 app.use(express.static(clientDist));

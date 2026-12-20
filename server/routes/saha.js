@@ -10,6 +10,11 @@
 const express = require('express');
 const router = express.Router();
 const db = require('../db');
+const crypto = require('crypto');
+
+// Sunucu her başladığında değişen kimlik: istemciler sunucunun sıfırlandığını
+// (ör. ücretsiz sunucuda yerel veritabanı silindiğinde) anlayıp kayıtlarını yeniden yükler.
+const INSTANCE = crypto.randomUUID();
 
 let tableReady = null;
 const ensureTable = () => {
@@ -42,8 +47,11 @@ router.get('/records', async (req, res) => {
       'SELECT id, kind, data, deleted, updated_at FROM saha_records WHERE updated_at > ? ORDER BY updated_at ASC',
       since
     );
+    const total = await db.get('SELECT COUNT(*) AS n FROM saha_records');
     res.json({
       now: Date.now(),
+      instance: INSTANCE,
+      total: Number(total?.n || 0),
       records: rows.map((r) => ({
         id: r.id,
         kind: r.kind,

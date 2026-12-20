@@ -5,6 +5,7 @@ import CallQueue from './components/CallQueue';
 import SalesPool from './components/SalesPool';
 import MemberDashboard from './components/MemberDashboard';
 import CalendarView from './components/CalendarView';
+import FieldVisits from './components/FieldVisits';
 import SettingsModal from './components/SettingsModal';
 import LoginModal from './components/LoginModal';
 import { getSettings, getLeads, getTeamMembers, getCategories } from './api';
@@ -154,6 +155,11 @@ export default function App() {
         {/* 8. ADIM: TAKVİM (TESLİM TARİHLERİ VE RANDEVULAR) */}
         {activeTab === 'calendar' && (
           <CalendarView />
+        )}
+
+        {/* 6. ADIM: SAHA ZİYARET (BÖLGE TAKİBİ VE GÜNLÜK ROTA) */}
+        {activeTab === 'field' && (
+          <FieldVisits authUser={authUser} teamMembers={teamMembers} />
         )}
 
       </main>

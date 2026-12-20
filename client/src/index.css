@@ -45,3 +45,10 @@ html, body {
 ::-webkit-scrollbar-thumb:hover {
   background: #94a3b8;
 }
+
+/* Saha Ziyaret haritası */
+.leaflet-tooltip.saha-lbl{background:rgba(255,255,255,.92);color:#0f172a;border:1px solid #cbd5e1;border-radius:8px;padding:2px 7px;font-size:11px;font-weight:600;box-shadow:0 1px 3px rgba(0,0,0,.15);text-align:center;line-height:1.25}
+.leaflet-tooltip.saha-lbl:before{display:none}
+.leaflet-tooltip.saha-lbl b{color:#2563eb;font-size:12px}
+.saha-ico{background:none;border:0;font-size:20px;display:flex;align-items:center;justify-content:center;filter:drop-shadow(0 1px 2px rgba(0,0,0,.4))}
+.saha-num{width:24px;height:24px;border-radius:50%;border:2px solid #fff;color:#fff;font:700 11px Inter,sans-serif;display:flex;align-items:center;justify-content:center;box-shadow:0 1px 4px rgba(0,0,0,.4)}
