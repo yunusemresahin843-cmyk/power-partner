@@ -25,7 +25,7 @@ export default function FieldMap({ v, mode = 'regions', dist, mah, street, metri
 
   useEffect(() => {
     const map = L.map(ref.current, { preferCanvas: true, zoomControl: true }).fitBounds(SAMSUN_VIEW);
-    L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', { maxZoom: 20, subdomains: 'abcd', attribution: '&copy; OpenStreetMap &copy; CARTO' }).addTo(map);
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '&copy; OpenStreetMap katkıcıları' }).addTo(map);
     const canvas = L.canvas({ padding: 0.3 });
     const g = { area: L.layerGroup().addTo(map), mask: L.layerGroup().addTo(map), street: L.layerGroup().addTo(map), poi: L.layerGroup().addTo(map), plan: L.layerGroup().addTo(map), start: L.layerGroup().addTo(map) };
     map.on('click', (e) => { if (cb.current.pickMode) cb.current.onPick?.(e.latlng); });

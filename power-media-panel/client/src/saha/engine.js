@@ -155,7 +155,7 @@ export const S = {
 const setLoading = (t) => { S.loading = t || ''; bump(); };
 
 async function overpass(query, cacheKey, label) {
-  if (cacheKey) { const c = await idb.get(cacheKey); if (c && Date.now() - c.t < CACHE_DAYS * 864e5) return c.d; }
+  if (cacheKey) { const c = await idb.get(cacheKey); if (c && c.d?.elements?.length && Date.now() - c.t < CACHE_DAYS * 864e5) return c.d; }
   let lastErr;
   for (const ep of OVERPASS) {
     try {
@@ -163,7 +163,7 @@ async function overpass(query, cacheKey, label) {
       const r = await fetch(ep, { method: 'POST', body: 'data=' + encodeURIComponent(query), headers: { 'Content-Type': 'application/x-www-form-urlencoded' } });
       if (!r.ok) throw new Error('HTTP ' + r.status);
       const d = await r.json();
-      if (cacheKey) await idb.set(cacheKey, { t: Date.now(), d });
+      if (cacheKey && d.elements?.length) await idb.set(cacheKey, { t: Date.now(), d });
       return d;
     } catch (e) { lastErr = e; }
   }
@@ -267,24 +267,25 @@ function similar(a, b) {
 
 async function loadDistricts(force) {
   const q = `[out:json][timeout:120];
-area["boundary"="administrative"]["admin_level"="4"]["name"="Samsun"]->.il;
+(area["ISO3166-2"="TR-55"]; area["boundary"="administrative"]["admin_level"="4"]["name"="Samsun"];)->.il;
 rel(area.il)["boundary"="administrative"]["admin_level"="6"];
 out tags geom;`;
   const d = await overpass(q, force ? null : 'districts', 'Samsun ilçe sınırları indiriliyor');
-  if (force) await idb.set('districts', { t: Date.now(), d });
+  if (force && d.elements?.length) await idb.set('districts', { t: Date.now(), d });
+  if (!d.elements?.length) throw new Error('Samsun ilçe sınırları harita sunucusundan boş geldi. "Veriyi yenile" ile tekrar deneyin.');
   S.districts = d.elements.map(relToArea).filter(Boolean).sort((a, b) => a.name.localeCompare(b.name, 'tr'));
   S.distById = new Map(S.districts.map((x) => [x.id, x]));
 }
 async function loadPois(force) {
   const q = `[out:json][timeout:180];
-area["boundary"="administrative"]["admin_level"="4"]["name"="Samsun"]->.il;
+(area["ISO3166-2"="TR-55"]; area["boundary"="administrative"]["admin_level"="4"]["name"="Samsun"];)->.il;
 (
   nwr(area.il)["amenity"~"^(cafe|restaurant|fast_food|food_court|bar|pub|biergarten|ice_cream)$"];
   nwr(area.il)["shop"~"^(pastry|confectionery|coffee|bakery)$"];
 );
 out center tags;`;
   const d = await overpass(q, force ? null : 'pois', 'Samsun\'daki kafe ve restoranlar indiriliyor');
-  if (force) await idb.set('pois', { t: Date.now(), d });
+  if (force && d.elements?.length) await idb.set('pois', { t: Date.now(), d });
   for (const [k, p] of S.pois) if (p.src === 'osm') S.pois.delete(k);
   for (const el of d.elements) {
     const t = el.tags || {}; const cat = catOf(t); if (!cat) continue;
