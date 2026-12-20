@@ -233,23 +233,26 @@ const CHAINS = [
   'öncü döner', 'sultanahmet köftecisi', 'tarihi sultanahmet', 'hacıoğlu', 'kebapçı iskender', 'damla künefe', 'elif künefe', 'hafız mustafa', 'koska',
   'cafe nero', 'starbucks coffee'
 ];
-const PUBLIC_RE = /(^|\s)153(\s|$)|belediye|büyükşehir|valilik|kaymakamlık|üniversite|ünv\.|kyk|yurdu|öğretmenevi|ogretmenevi|polisevi|orduevi|askeri|jandarma|hastane|yemekhane|aşevi|kent lokantası|halk lokantası|sosyal tesis|dernek|vakfı|kızılay|sgk|tcdd|meslek yüksek|lisesi|okulu|kantin/i;
+const PUBLIC_RE = /(^|[^0-9])153([^0-9]|$)|belediye|büyükşehir|valilik|kaymakamlık|üniversite|ünv\.|kyk|yurdu|öğretmenevi|ogretmenevi|polisevi|orduevi|askeri|jandarma|hastane|yemekhane|aşevi|kent lokantası|halk lokantası|sosyal tesis|dernek|vakfı|kızılay|sgk|tcdd|meslek yüksek|lisesi|okulu|kantin/i;
 const normKey = (s) => trLower(s).replace(/[^a-zçğıöşü0-9 ]/g, ' ').replace(/\s+/g, ' ').trim();
+// Eşleştirme anahtarı: büyük harfle yazılmış adlarda I→ı dönüşümü eşleşmeyi bozmasın diye ı ve i aynı sayılır
+const foldKey = (s) => normKey(s).replace(/ı/g, 'i');
+const CHAIN_KEYS = CHAINS.map(foldKey);
 const GENERIC = new Set(['cafe', 'kafe', 'kafeterya', 'coffee', 'kahve', 'kahvesi', 'restaurant', 'restoran', 'lokanta', 'lokantası', 've', 'the', 'pastane', 'pastanesi', 'pastanesı', 'börek', 'döner', 'kebap', 'pide', 'şube', 'şubesi']);
 function chainKey(name) {
-  const toks = normKey(name).split(' ').filter((x) => x && !GENERIC.has(x));
-  return toks.length >= 2 ? toks.slice(0, 2).join(' ') : normKey(name);
+  const toks = foldKey(name).split(' ').filter((x) => x && !GENERIC.has(x) && !GENERIC.has(x.replace(/i/g, 'ı')));
+  return toks.length >= 2 ? toks.slice(0, 2).join(' ') : foldKey(name);
 }
 function classifyPois() {
   const cnt = new Map();
   for (const p of S.pois.values()) if (p.name) { const k = chainKey(p.name); cnt.set(k, (cnt.get(k) || 0) + 1); }
   for (const p of S.pois.values()) {
-    const n = ' ' + normKey(p.name) + ' ';
+    const n = ' ' + foldKey(p.name) + ' ';
     p.exclReason = null;
     if (p.src === 'manual') continue;
-    if (p.pub || PUBLIC_RE.test(p.name || '')) p.exclReason = 'Kamu / kurum işletmesi';
+    if (p.pub || PUBLIC_RE.test(trLower(p.name || '')) || PUBLIC_RE.test(n) || PUBLIC_RE.test(n.replace(/i/g, 'ı'))) p.exclReason = 'Kamu / kurum işletmesi';
     else if (p.foodCourt) p.exclReason = 'AVM yemek katı';
-    else if (p.chain || CHAINS.some((c) => n.includes(' ' + c + ' ') || n.startsWith(' ' + c))) p.exclReason = 'Zincir / franchise';
+    else if (p.chain || CHAIN_KEYS.some((c) => n.includes(' ' + c + ' ') || (c.length >= 7 && n.includes(' ' + c)) || (c.length >= 8 && n.replace(/ /g, '').includes(c.replace(/ /g, ''))))) p.exclReason = 'Zincir / franchise';
     else if (p.name && cnt.get(chainKey(p.name)) >= 3) p.exclReason = `Zincir (Samsun'da ${cnt.get(chainKey(p.name))} şube)`;
   }
 }
@@ -364,7 +367,7 @@ out center tags;`;
     const lat = el.lat ?? el.center?.lat, lng = el.lon ?? el.center?.lon; if (lat == null) continue;
     const id = 'osm:' + el.type[0] + el.id;
     S.pois.set(id, { id, src: 'osm', cat, lat, lng, name: t.name || t['name:tr'] || '', chain: !!(t.brand || t['brand:wikidata']),
-      pub: /belediye|büyükşehir|valilik|bakanlığ|müdürlüğ|üniversite|kamu/i.test(`${t.operator || ''} ${t['operator:type'] || ''}`) || ['public', 'government'].includes(t['operator:type']),
+      pub: /belediye|büyükşehir|valilik|bakanlığ|müdürlüğ|üniversite|kamu/i.test(trLower(`${t.operator || ''} ${t['operator:type'] || ''}`)) || ['public', 'government'].includes(t['operator:type']),
       foodCourt: t.amenity === 'food_court',
       phone: t.phone || t['contact:phone'] || '', insta: t['contact:instagram'] || '', addrStreet: t['addr:street'] || '' });
   }
