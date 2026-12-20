@@ -619,6 +619,7 @@ export default function FieldVisits({ authUser, teamMembers = [] }) {
           <span className={`px-2 py-1 rounded-full border font-semibold ${S.syncState === 'ok' ? 'bg-emerald-50 border-emerald-200 text-emerald-700' : S.syncState === 'err' ? 'bg-rose-50 border-rose-200 text-rose-700' : 'bg-slate-50 border-slate-200 text-slate-500'}`}>
             {S.syncState === 'ok' ? 'Ekip senkronize ✓' : S.syncState === 'err' ? 'Senkron hatası' : 'Bağlanıyor…'}
           </span>
+          <span className="px-2 py-1 rounded-full border border-slate-200 bg-white text-slate-500 font-mono" title="Yayındaki sürüm">v {typeof __SAHA_BUILD__ !== 'undefined' ? __SAHA_BUILD__ : '-'}</span>
           <button onClick={() => window.confirm('Harita verisi yeniden indirilsin mi? Ziyaret kayıtları silinmez.') && E.boot(true)} className="px-2 py-1 rounded-full border border-slate-200 bg-white text-slate-600 flex items-center gap-1"><RefreshCw className="w-3 h-3" />Veriyi yenile</button>
         </div>
       </div>
