@@ -150,7 +150,7 @@ const bump = () => { version++; listeners.forEach((f) => f()); };
 export const S = {
   districts: [], distById: new Map(), pois: new Map(), mahByDist: new Map(), mahById: new Map(), streetsByMah: new Map(),
   cats: new Set(JSON.parse(localStorage.getItem('saha_cats2') || 'null') || DEFAULT_CATS),
-  loading: '', error: '', ready: false, showExcluded: false, online: false, syncState: 'yerel'
+  loading: '', error: '', ready: false, showExcluded: false, distMem: new Map(), online: false, syncState: 'yerel'
 };
 const setLoading = (t) => { S.loading = t || ''; bump(); };
 
@@ -223,7 +223,7 @@ export const areaData = (key) => rec('area:' + key)?.data || {};
 // ---------------------------------------------------------------- hedef dışı işletmeler
 // Zincir/franchise ve kamu işletmelerinde satın alma yetkilisi bulunmaz: sayılara, haritaya ve plana girmezler.
 const CHAINS = [
-  'kolombiya', 'kahve dünyası', 'starbucks', 'caribou', 'gloria jean', 'espresso lab', 'tchibo', 'caffè nero', 'caffe nero',
+  'kolombiya', 'colombia', 'columbia', 'kolombia', 'kahve dünyası', 'kahve dunyasi', 'starbucks', 'caribou', 'gloria jean', 'espresso lab', 'tchibo', 'caffè nero', 'caffe nero',
   'costa coffee', 'dunkin', 'krispy kreme', 'coffy', 'kahve diyarı', 'brew mood', 'arabica', 'walter', 'mackbear', 'cup of joy', 'petra roasting',
   'simit sarayı', 'mado', 'özsüt', 'saray muhallebicisi', 'pelit', 'tavuk dünyası', 'köfteci yusuf', 'baydöner', 'bay döner', 'usta dönerci',
   'komagene', 'hd iskender', 'bereket döner', 'dürümzade', 'mcdonald', 'burger king', 'kfc', 'popeyes', 'domino', 'pizza hut', 'little caesars',
@@ -233,7 +233,7 @@ const CHAINS = [
   'öncü döner', 'sultanahmet köftecisi', 'tarihi sultanahmet', 'hacıoğlu', 'kebapçı iskender', 'damla künefe', 'elif künefe', 'hafız mustafa', 'koska',
   'cafe nero', 'starbucks coffee'
 ];
-const PUBLIC_RE = /belediye|büyükşehir|valilik|kaymakamlık|üniversite|ünv\.|kyk|yurdu|öğretmenevi|ogretmenevi|polisevi|orduevi|askeri|jandarma|hastane|yemekhane|aşevi|kent lokantası|halk lokantası|sosyal tesis|dernek|vakfı|kızılay|sgk|tcdd|meslek yüksek|lisesi|okulu|kantin/i;
+const PUBLIC_RE = /(^|\s)153(\s|$)|belediye|büyükşehir|valilik|kaymakamlık|üniversite|ünv\.|kyk|yurdu|öğretmenevi|ogretmenevi|polisevi|orduevi|askeri|jandarma|hastane|yemekhane|aşevi|kent lokantası|halk lokantası|sosyal tesis|dernek|vakfı|kızılay|sgk|tcdd|meslek yüksek|lisesi|okulu|kantin/i;
 const normKey = (s) => trLower(s).replace(/[^a-zçğıöşü0-9 ]/g, ' ').replace(/\s+/g, ' ').trim();
 const GENERIC = new Set(['cafe', 'kafe', 'kafeterya', 'coffee', 'kahve', 'kahvesi', 'restaurant', 'restoran', 'lokanta', 'lokantası', 've', 'the', 'pastane', 'pastanesi', 'pastanesı', 'börek', 'döner', 'kebap', 'pide', 'şube', 'şubesi']);
 function chainKey(name) {
@@ -318,6 +318,36 @@ out tags geom;`;
   S.districts = d.elements.map(relToArea).filter(Boolean).sort((a, b) => a.name.localeCompare(b.name, 'tr'));
   S.distById = new Map(S.districts.map((x) => [x.id, x]));
 }
+const POI_FILTER = `nwr(area.a)["amenity"~"^(cafe|restaurant|fast_food|food_court|bar|pub|biergarten|ice_cream)$"];
+  nwr(area.a)["shop"~"^(pastry|confectionery|coffee|bakery)$"];`;
+// Hangi işletmenin hangi bölgede olduğunu harita sunucusu hesaplar (sınır içi testi sunucuda yapılır)
+function parseMembership(d) {
+  const m = new Map(); let cur = null;
+  for (const el of d.elements || []) {
+    if (el.type === 'relation' && el.tags?.boundary) cur = 'r' + el.id;
+    else if (cur) m.set('osm:' + el.type[0] + el.id, cur);
+  }
+  return m;
+}
+async function loadDistrictMembership(force) {
+  const q = `[out:json][timeout:180];
+(area["ISO3166-2"="TR-55"]; area["boundary"="administrative"]["admin_level"="4"]["name"="Samsun"];)->.il;
+rel(area.il)["boundary"="administrative"]["admin_level"="6"]->.ds;
+foreach.ds->.d(
+  .d out tags;
+  .d map_to_area->.a;
+  (
+  ${POI_FILTER}
+  );
+  out ids;
+);`;
+  try {
+    const d = await overpass(q, force ? null : 'distmem2', 'İşletmeler ilçelere yerleştiriliyor');
+    if (force && d.elements?.length) await idb.set('distmem2', { t: Date.now(), d });
+    S.distMem = parseMembership(d);
+  } catch { S.distMem = new Map(); }
+}
+
 async function loadPois(force) {
   const q = `[out:json][timeout:180];
 (area["ISO3166-2"="TR-55"]; area["boundary"="administrative"]["admin_level"="4"]["name"="Samsun"];)->.il;
@@ -367,7 +397,14 @@ function loadManual() {
 function assignDistricts() {
   for (const p of S.pois.values()) {
     if (p.distId) continue;
+    const m = S.distMem?.get(p.id);
+    if (m && S.distById.has(m)) { p.distId = m; continue; }
     for (const d of S.districts) if (inArea(p, d)) { p.distId = d.id; break; }
+    if (!p.distId) { // son çare: en yakın ilçe merkezi (yalnız sınır kutusu içindeyse)
+      let best = null, bd = Infinity;
+      for (const d of S.districts) if (inBBox(p, d.bbox)) { const dd = dist(p, d.label); if (dd < bd) { bd = dd; best = d; } }
+      if (best) p.distId = best.id;
+    }
   }
 }
 
@@ -381,6 +418,7 @@ export function boot(force = false) {
       if (force) { await idb.clear(); S.mahByDist.clear(); S.mahById.clear(); S.streetsByMah.clear(); for (const p of S.pois.values()) { p.distId = null; p.mahId = null; } }
       await loadDistricts(force);
       await loadPois(force);
+      await loadDistrictMembership(force);
       loadManual();
       classifyPois();
       assignDistricts();
@@ -404,7 +442,7 @@ node(area.d)["place"~"^(suburb|neighbourhood|quarter|village)$"];
 out tags;`;
   try {
     const d = await overpass(q, 'mah:' + dist.osmId, dist.name + ' mahalleleri indiriliyor');
-    const rels = d.elements.filter((e) => e.type === 'relation').map(relToArea).filter(Boolean).filter((a) => inArea(a.label, dist));
+    const rels = d.elements.filter((e) => e.type === 'relation').map(relToArea).filter(Boolean).filter((a) => inBBox(a.label, dist.bbox));
     const byLvl = {};
     for (const a of rels) (byLvl[a.adminLevel] = byLvl[a.adminLevel] || []).push(a);
     const lvl = Object.keys(byLvl).sort((a, b) => byLvl[b].length - byLvl[a].length || b - a)[0];
@@ -416,8 +454,25 @@ out tags;`;
     for (const m of mahs) { m.distId = dist.id; S.mahById.set(m.id, m); }
     S.mahByDist.set(dist.id, mahs);
     const pois = [...S.pois.values()].filter((p) => p.distId === dist.id);
+    let mem = new Map();
+    if (mahs.length && !mahs[0].pseudo) {
+      const mq = `[out:json][timeout:180];
+area(${3600000000 + dist.osmId})->.d;
+rel(area.d)["boundary"="administrative"]["admin_level"="${lvl}"]->.ms;
+foreach.ms->.m(
+  .m out tags;
+  .m map_to_area->.a;
+  (
+  ${POI_FILTER}
+  );
+  out ids;
+);`;
+      try { mem = parseMembership(await overpass(mq, 'mahmem2:' + dist.osmId + ':' + lvl, dist.name + ' işletmeleri mahallelere yerleştiriliyor')); } catch { /* sınır testine düş */ }
+    }
     for (const p of pois) {
       p.mahId = null;
+      const mm = mem.get(p.id);
+      if (mm && S.mahById.has(mm)) { p.mahId = mm; continue; }
       if (mahs.length && !mahs[0].pseudo) { for (const m of mahs) if (inArea(p, m)) { p.mahId = m.id; break; } }
       else if (mahs.length) { let best = null, bd = Infinity; for (const m of mahs) { const dd = dist(p, m.label); if (dd < bd) { bd = dd; best = m; } } p.mahId = best?.id || null; }
     }
