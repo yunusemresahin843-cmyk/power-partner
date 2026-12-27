@@ -1,0 +1,204 @@
+<!doctype html><html lang="tr"><head><meta charset="utf-8">
+<link rel="stylesheet" href="../../fonts/node_modules/@fontsource-variable/archivo/wdth.css">
+<link rel="stylesheet" href="../../fonts/node_modules/@fontsource/instrument-serif/400-italic.css">
+<link rel="stylesheet" href="../../fonts/node_modules/@fontsource/instrument-serif/400.css">
+<link rel="stylesheet" href="../../fonts/node_modules/@fontsource/kaushan-script/400.css">
+<link rel="stylesheet" href="../../fonts/node_modules/@fontsource/montserrat/600-italic.css">
+<style>
+html,body{margin:0;background:transparent;font-synthesis:none;overflow:hidden}
+body.pv{background:#0c0806}
+svg{position:absolute;left:0;top:0;overflow:visible}
+.hide{display:none}
+</style>
+<script src="cevriye.js"></script>
+</head><body>
+<svg id="sv" width="1080" height="1920" xmlns="http://www.w3.org/2000/svg"><defs id="defs"></defs></svg>
+<script>window.ready=new Promise(r=>window.__ready=r);</script>
+<script type="module">
+// ---------------------------------------------------------------------------------------------
+// Fosforlu Cevriye — artist poster video (?k=dj | ?k=sila). Deterministic: render(t) draws time t.
+// setLayer('back'|'front'|'all'). The singer is composited outside (comp_anim.py) on the same clock.
+// ---------------------------------------------------------------------------------------------
+await Promise.all([
+  document.fonts.load('900 100px "Archivo Variable"', '2027ÇŞĞÜÖİ'),
+  document.fonts.load('800 100px "Archivo Variable"', '₺ÇŞĞÜÖİ'),
+  document.fonts.load('700 100px "Archivo Variable"', 'ÇŞĞÜÖİ'),
+  document.fonts.load('600 100px "Archivo Variable"', '0123456789'),
+  document.fonts.load('italic 400 100px "Instrument Serif"', 'Yılbaşı Gecesi şçğüöİ'),
+  document.fonts.load('400 100px "Instrument Serif"', 'şçğüöİ’'),
+  document.fonts.load('400 100px "Kaushan Script"', 'Fosforlu'),
+  document.fonts.load('italic 600 100px Montserrat', 'Bir başka meyhane..'),
+]);
+await document.fonts.ready;
+const NS = 'http://www.w3.org/2000/svg';
+const SV = document.getElementById('sv'), DEFS = document.getElementById('defs');
+const C = { yellow: '#FBD20A', yext: '#C68A05', cream: '#F3E6D2', dot: '#120a07' };
+const ARCH = '"Archivo Variable"', SERIF = '"Instrument Serif"';
+const FPS = 30, DUR = 15.0; window.DUR = DUR; window.FPS = FPS;
+const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+const lerp = (a, b, u) => a + (b - a) * u;
+const eOut3 = u => 1 - Math.pow(1 - clamp(u), 3);
+const eOut5 = u => 1 - Math.pow(1 - clamp(u), 5);
+const eIn3 = u => Math.pow(clamp(u), 3);
+const eIO = u => { u = clamp(u); return u < .5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2; };
+const eBack = u => { u = clamp(u); const c1 = 1.70158 * 1.05, c3 = c1 + 1; return 1 + c3 * Math.pow(u - 1, 3) + c1 * Math.pow(u - 1, 2); };
+function sv(tag, a, p) { const e = document.createElementNS(NS, tag); for (const k in a) e.setAttribute(k, a[k]); (p || SV).appendChild(e); return e; }
+const CX = document.createElement('canvas').getContext('2d');
+const KW = { '62.5%': 'extra-condensed', '75%': 'condensed', '100%': 'normal', 'normal': 'normal' };
+function ink(str, font, stretch = 'normal', ls = 0) {
+  CX.font = font; CX.fontStretch = KW[stretch] || 'normal'; CX.letterSpacing = ls + 'px';
+  const m = CX.measureText(str);
+  return { l: m.actualBoundingBoxLeft, r: m.actualBoundingBoxRight, a: m.actualBoundingBoxAscent, d: m.actualBoundingBoxDescent, w: m.width };
+}
+function text(str, o, p) {
+  const fam = o.fam, wt = o.wt || 400, st = o.style || 'normal', fs = o.fs, ls = o.ls || 0, stretch = o.stretch || 'normal';
+  const m = ink(str, `${st} ${wt} ${fs}px ${fam}`, stretch, ls * fs);
+  const iw = m.l + m.r - (ls ? ls * fs : 0);
+  let x = o.x;
+  if (o.anchor === 'c') x = o.x - iw / 2 + m.l; else if (o.anchor === 'r') x = o.x - iw + m.l; else x = o.x + m.l;
+  const y = o.base ? o.y : o.y + m.a;
+  const t = sv('text', { x, y, fill: o.fill || C.cream, 'font-family': fam, 'font-weight': wt, 'font-style': st, 'font-size': fs,
+    'letter-spacing': ls * fs, 'font-stretch': stretch === 'normal' ? '100%' : stretch, opacity: o.op ?? 1 }, p);
+  t.textContent = str;
+  t._m = { x0: x - m.l, x1: x - m.l + iw, top: y - m.a, base: y, bot: y + m.d, w: iw, cx: x - m.l + iw / 2 };
+  return t;
+}
+function fitFs(str, fam, wt, W, stretch = 'normal', style = 'normal', ls = 0) {
+  const m = ink(str, `${style} ${wt} 100px ${fam}`, stretch, ls * 100);
+  return 100 * W / (m.l + m.r - ls * 100);
+}
+// ---------------- animation registry ----------------
+const AN = [];
+let CID = 0;
+// group wrapper: returns {g, inner}; inner holds content; g gets opacity, inner gets transforms
+function grp(p, clipBox) {
+  const g = sv('g', {}, p);
+  if (clipBox) {
+    const id = 'c' + (CID++); const cp = sv('clipPath', { id, clipPathUnits: 'userSpaceOnUse' }, DEFS);
+    const r = sv('rect', { x: clipBox[0], y: clipBox[1], width: clipBox[2], height: clipBox[3] }, cp);
+    g.setAttribute('clip-path', `url(#${id})`); g._clip = r;
+  }
+  const inner = sv('g', {}, g);
+  return { g, inner };
+}
+// in: kind = rise | mask | fade | pop | track | grow | draw | slide ; out: optional exit
+function an(o) { AN.push(o); return o; }
+function apply(a, t) {
+  let op = 1, tr = '';
+  const u = clamp((t - a.t0) / a.d);
+  switch (a.kind) {
+    case 'rise': { const e = eOut3(u); op = clamp(u * 1.6); tr = `translate(0,${((1 - e) * (a.dy ?? 26)).toFixed(2)})`; break; }
+    case 'mask': { const e = eOut5(u); tr = `translate(0,${((1 - e) * a.h).toFixed(2)})`; op = clamp(u * 4); break; }
+    case 'fade': { op = eIO(u); break; }
+    case 'slide': { const e = eOut5(u); op = clamp(u * 2); tr = `translate(${((1 - e) * a.dx).toFixed(2)},0)`; break; }
+    case 'pop': { const e = eBack(u); const s = lerp(a.s0 ?? 0.55, 1, e); op = clamp(u * 3.2);
+      tr = `translate(${a.cx},${a.cy}) scale(${s.toFixed(4)}) translate(${-a.cx},${-a.cy})`; break; }
+    case 'grow': { const e = eOut5(u); op = u > 0 ? 1 : 0; tr = `translate(${a.cx},0) scale(${Math.max(e, 0.0001).toFixed(4)},1) translate(${-a.cx},0)`; break; }
+    case 'growY': { const e = eOut5(u); op = u > 0 ? 1 : 0; tr = `translate(0,${a.cy}) scale(1,${Math.max(e, 0.0001).toFixed(4)}) translate(0,${-a.cy})`; break; }
+    case 'track': { const e = eOut5(u); op = clamp(u * 1.8);
+      const s = lerp(1.12, 1, e); tr = `translate(${a.cx},0) scale(${s.toFixed(4)},1) translate(${-a.cx},0)`; break; }
+    case 'draw': { const e = eIO(u); a.el.setAttribute('stroke-dashoffset', (a.len * (1 - e)).toFixed(2)); op = u > 0 ? 1 : 0; break; }
+    case 'wipe': { const e = eOut5(u); const w = a.w * e; a.clip.setAttribute('x', (a.cx - w / 2).toFixed(2)); a.clip.setAttribute('width', w.toFixed(2)); op = u > 0 ? 1 : 0; break; }
+  }
+  if (a.out !== undefined) {
+    const v = clamp((t - a.out) / (a.od ?? 0.45));
+    op *= 1 - eIO(v);
+    if (v > 0) tr = `translate(0,${(-eIn3(v) * (a.ody ?? 18)).toFixed(2)}) ` + tr;
+  }
+  const base = a.op ?? 1;
+  const fo = op * base;
+  if (a._lo !== fo) { a.g.setAttribute('opacity', fo.toFixed(4)); a._lo = fo; }
+  if (a.inner && a._lt !== tr) { a.inner.setAttribute('transform', tr); a._lt = tr; }
+  a.g.style.display = fo <= 0.0005 ? 'none' : '';
+}
+// helpers that create + register
+function T(str, o, p, anim) {   // text with animation
+  const pad = 20;
+  let w;
+  if (anim.kind === 'mask') {
+    const tmp = text(str, o, SV); const m = tmp._m; tmp.remove();
+    w = grp(p, [m.x0 - pad * 3, m.top - pad, m.w + pad * 6, (m.bot - m.top) + pad * 2]);
+    const el = text(str, o, w.inner);
+    return an({ g: w.g, inner: w.inner, el, h: (m.bot - m.top) + pad * 2, ...anim, m });
+  }
+  w = grp(p);
+  const el = text(str, o, w.inner);
+  return an({ g: w.g, inner: w.inner, el, cx: el._m.cx, ...anim, m: el._m });
+}
+function hairline(x, y, wd, p, anim, op = 0.5) {
+  const w = grp(p); sv('rect', { x, y: y - 0.75, width: wd, height: 1.5, fill: C.cream, opacity: op }, w.inner);
+  return an({ g: w.g, inner: w.inner, kind: 'grow', cx: anim.cx ?? (x + wd / 2), ...anim });
+}
+function ruleLabelA(str, cx, y, o, p, t0, extra = {}) {
+  const a = T(str, { fam: ARCH, wt: 700, fs: o.fs, ls: o.ls ?? 0.38, x: cx, y, anchor: 'c', fill: o.fill || C.yellow, stretch: '100%' }, p, { kind: 'track', t0: t0 + 0.12, d: 0.8, op: o.op ?? 1, ...extra });
+  const m = a.m, gap = o.gap ?? 26, len = o.len ?? 90, my = (m.top + m.base) / 2;
+  hairline(m.x0 - gap - len, my, len, p, { t0, d: 0.9, cx: m.x0 - gap, ...extra }, o.hop ?? 0.55);
+  hairline(m.x1 + gap, my, len, p, { t0, d: 0.9, cx: m.x1 + gap, ...extra }, o.hop ?? 0.55);
+  return a;
+}
+// ---------------- texture builder: tex.html#name -> one element, svg sized to its ink box ----------------
+const NAME = decodeURIComponent(location.hash.slice(1));
+const PAD = 40;
+const G = sv('g', {});
+const Y = C.yellow, CR = C.cream;
+const A7 = (str, fs, ls, fill, extra = {}) => ({ str, o: { fam: ARCH, wt: 700, fs, ls, stretch: '100%', fill, ...extra } });
+const DEF = {
+  ozel: [A7('AÇILIŞA ÖZEL', 150, 0.30, Y)],
+  n2027: [{ str: '2027', o: { fam: ARCH, wt: 900, fs: 900, stretch: '62.5%', ls: -0.012, fill: Y } }],
+  yilbasi: [{ str: 'Yılbaşı Gecesi', o: { fam: SERIF, style: 'italic', fs: 400, fill: CR } }],
+  date: [A7('31 ARALIK 2026  ·  PERŞEMBE', 150, 0.26, Y)],
+  sila: [{ str: 'SILA', o: { fam: ARCH, wt: 900, fs: 900, stretch: '62.5%', ls: 0.02, fill: CR } }],
+  silatag: [{ str: 'şarkılarıyla yeni yıla birlikte giriyoruz', o: { fam: SERIF, style: 'italic', fs: 220, fill: CR } }],
+  vgb: [A7('VE GECE BOYUNCA', 120, 0.34, CR)],
+  oryantal: [{ str: 'ORYANTAL ŞOV', o: { fam: ARCH, wt: 800, fs: 300, ls: 0.06, stretch: '100%', fill: Y } }],
+  perkusyon: [{ str: 'PERKÜSYON ŞOV', o: { fam: ARCH, wt: 800, fs: 300, ls: 0.06, stretch: '100%', fill: Y } }],
+  kisibasi: [A7('KİŞİ BAŞI', 120, 0.34, CR)],
+  prices: [{ str: '4.500 ₺   ·   5.000 ₺   ·   5.500 ₺', o: { fam: ARCH, wt: 800, fs: 300, stretch: '75%', fill: Y } }],
+  rez: [A7('REZERVASYON', 110, 0.34, CR)],
+  phones: [{ str: '0 533 343 41 30   ·   0 546 543 60 69', o: { fam: ARCH, wt: 600, fs: 220, ls: 0.04, stretch: '100%', fill: CR } }],
+  venue: [A7('LIVERPOOL MARİNA', 110, 0.42, CR)],
+  sahnede: [A7('CANLI MÜZİK  ·  SAHNEDE', 130, 0.30, Y)],
+  djperf: [A7('DJ PERFORMANS', 130, 0.30, Y)],
+  bugune: [{ str: '80’lerden bugüne', o: { fam: SERIF, style: 'italic', fs: 260, fill: CR } }],
+  ring1: [A7('FOSFORLU CEVRİYE   •   YILBAŞI GECESİ   •   31 ARALIK 2026   •   ', 200, 0.16, Y, { wt: 800 })],
+  ringS: [A7('CANLI MÜZİK   •   SAHNEDE SILA   •   ', 200, 0.16, CR, { wt: 800 })],
+  ringA: [A7('FOSFORLU CEVRİYE   •   BİR BAŞKA MEYHANE   •   ', 200, 0.16, Y, { wt: 800 })],
+  ringB: [A7('31 ARALIK 2026   •   PERŞEMBE   •   YILBAŞI GECESİ   •   ', 200, 0.16, CR, { wt: 800 })],
+  silaY: [{ str: 'SILA', o: { fam: ARCH, wt: 900, fs: 900, stretch: '62.5%', ls: 0.02, fill: Y } }],
+  ringD2: [A7('DJ PERFORMANS   •   FURKAN CAN KUTLU   •   ', 200, 0.16, CR, { wt: 800 })],
+  ringD: [A7('DJ PERFORMANS   •   FURKAN CAN KUTLU   •   80’LERDEN BUGÜNE   •   ', 200, 0.16, CR, { wt: 800 })],
+};
+let box;
+if (NAME === 'logo') {
+  const W = 1800, top = 400; const d = window.CEV; const [vx, vy, vw, vh] = d.viewBox; const k = W / vw; const x0 = 0;
+  const cg = sv('g', { transform: `translate(${x0},${top}) scale(${k}) translate(${-vx},${-vy})` }, G);
+  for (let i = 0; i < d.face.length; i++) {
+    sv('path', { d: d.extrusionPer[i], fill: C.yext }, cg); sv('path', { d: d.face[i], fill: C.yellow }, cg);
+    for (const [li, px, py] of d.dots) if (li === i) sv('circle', { cx: px, cy: py, r: d.r, fill: C.dot }, cg);
+  }
+  text('Fosforlu', { fam: '"Kaushan Script"', fs: 0.112 * W, x: x0 + 0.046 * W, y: top - 0.064 * W, base: true, fill: C.cream }, G);
+  const L = (u) => x0 + (0.497 + u * 0.498) * W, YY = (v) => top + v * W;
+  const pts = [[0, -0.094], [0.366, -0.094], [0.385, -0.119], [0.413, -0.059], [0.433, -0.153], [0.459, -0.027],
+    [0.482, -0.167], [0.507, -0.036], [0.528, -0.133], [0.553, -0.075], [0.574, -0.1], [1, -0.1]];
+  sv('polyline', { points: pts.map(([u, v]) => `${L(u).toFixed(2)},${YY(v).toFixed(2)}`).join(' '), fill: 'none', stroke: C.cream,
+    'stroke-width': 0.0072 * W, 'stroke-linejoin': 'miter', 'stroke-miterlimit': 6 }, G);
+  text('Bir başka meyhane..', { fam: 'Montserrat', wt: 600, style: 'italic', fs: 0.053 * W, x: x0 + 0.993 * W, y: top + 0.252 * W, base: true, anchor: 'r', fill: C.cream }, G);
+} else if (NAME === 'fck' || NAME === 'fckY') {
+  sv('image', { href: NAME === 'fck' ? 'fck_cream.png' : 'fck_yellow.png', x: 0, y: 0, width: 2124, height: 312 }, G);
+} else {
+  for (const it of DEF[NAME]) text(it.str, { x: 0, y: 0, ...it.o }, G);
+}
+await new Promise(r => setTimeout(r, 50));
+const bb = G.getBBox();
+let x0 = bb.x - PAD, y0 = bb.y - PAD, w = bb.width + 2 * PAD, h = bb.height + 2 * PAD;
+if (NAME.startsWith('ring')) {   // seamless strip: exact advance width, no side padding
+  const t = G.querySelector('text'); const m = t._m; const it = DEF[NAME][0];
+  const adv = ink(it.str, `normal ${it.o.wt} ${it.o.fs}px ${ARCH}`, '100%', it.o.ls * it.o.fs).w;
+  x0 = m.x0; w = adv; 
+}
+SV.setAttribute('width', Math.ceil(w)); SV.setAttribute('height', Math.ceil(h));
+SV.setAttribute('viewBox', `${x0} ${y0} ${Math.ceil(w)} ${Math.ceil(h)}`);
+document.body.style.width = Math.ceil(w) + 'px'; document.body.style.height = Math.ceil(h) + 'px';
+window.TEXSIZE = [Math.ceil(w), Math.ceil(h)];
+window.__ready();
+</script></body></html>
