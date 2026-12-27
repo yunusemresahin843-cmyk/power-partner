@@ -1,6 +1,7 @@
 # Video 3 compositor: a drone-like flight through the venue (real tracked footage) with 3D type locked into the
 # scene, orbit rings around the camera and around the artists, and a tracked end card.
 # usage: v3comp.py <worker> <nworkers> [frames csv]      (run from the v3 directory)
+#        V3FMT=45 v3comp.py ...  -> 1080x1350 feed version (plates cropped, cameras' principal point shifted to match)
 import cv2, numpy as np, json, sys, os
 TL = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, TL)
 import look, r3d
@@ -8,13 +9,12 @@ from r3d import Tex
 from scipy.interpolate import PchipInterpolator
 from scipy.ndimage import gaussian_filter1d
 
-WK, NW = int(sys.argv[1]), int(sys.argv[2])
-only = [int(v) for v in sys.argv[3].split(',')] if len(sys.argv) > 3 else None
-W, H, FPS = 1080, 1920, 30
+F45 = os.environ.get('V3FMT') == '45'
+W, H, FPS = 1080, (1350 if F45 else 1920), 30
 DUR = 24.6; NF = int(round(DUR * FPS))
 DROP, BEAT0, BEAT = 6.25, 6.43, 0.4531
 CUTS = [13.68, 17.31, 20.94]
-OD = 'out/v3'; os.makedirs(OD, exist_ok=True)
+OD = 'out45/v3' if F45 else 'out/v3'
 SHUT = 0.5 / FPS; NMB = 3                           # 180 degree shutter, 3 sub-frame samples for the 3D type
 
 def s2l(x): return np.where(x <= 0.04045, x / 12.92, ((x + 0.055) / 1.055) ** 2.4).astype(np.float32)
@@ -80,6 +80,20 @@ def src_time(sg, t):
     if sg == 'dj': return 11.0 + (t - CUTS[1]), 1.0
     return float(SEND(t)), float(SENDd(t))
 
+# ---------------------------------------------------------------- 4:5 framing
+# The 4:5 frame is a vertical window [oy, oy + H) into the 9:16 plate; tracked cameras get cy - oy so the 3D type stays
+# locked to the footage. The window may move (a lens-shift tilt), keyed on output time per segment.
+OYK = {'flight': ([0.0, 2.6, 4.6, 6.0, 13.68], [200, 200, 260, 400, 400]),
+       'end': ([20.94, 24.6], [400, 400])}
+OYA = 300                                                            # artist segments: window into the blurred backdrop
+SYN = {'sila': (850.0, 620.0), 'dj': (800.0, 640.0)} if F45 else {'sila': (1040.0, 960.0), 'dj': (1040.0, 960.0)}
+_OYI = {k: PchipInterpolator(*v) for k, v in OYK.items()}
+def oy_at(sg, t):
+    if not F45: return 0
+    if sg in ('sila', 'dj'): return OYA
+    return int(round(float(_OYI[sg](min(max(t, OYK[sg][0][0]), OYK[sg][0][-1])))))
+CUR = {'oy': 0}
+
 # ---------------------------------------------------------------- plates
 TIMES = {}; CACHE = {}
 def frame(sid, i):
@@ -93,7 +107,8 @@ def plate(sid, s, speed, lk):
     ts = TIMES[sid]; span = 0.5 * speed / FPS
     idx = np.where(np.abs(ts - s) <= span / 2 + 1e-6)[0]
     if len(idx) == 0: idx = [int(np.argmin(np.abs(ts - s)))]
-    im = np.mean([frame(sid, int(i)) for i in idx], axis=0) if len(idx) > 1 else frame(sid, int(idx[0]))
+    oy = CUR['oy']
+    im = np.mean([frame(sid, int(i))[oy:oy + H] for i in idx], axis=0) if len(idx) > 1 else frame(sid, int(idx[0]))[oy:oy + H]
     return s2l(look.grade_party(im, **lk))
 def plate_id(sg, s):
     if sg == 'flight': return 'p0109' if s < 13.8 else 'p0109b'
@@ -129,7 +144,7 @@ def artist(k):
 
 # ---------------------------------------------------------------- cameras
 def cam_track(name, s):
-    tr = {'A': TA, 'B': TB, 'F': TF}[name]; R, C = tr.at(s); return (R, C, tr.f, tr.cx, tr.cy, 1.0)
+    tr = {'A': TA, 'B': TB, 'F': TF}[name]; R, C = tr.at(s); return (R, C, tr.f, tr.cx, tr.cy - CUR['oy'], 1.0)
 DA = 3.0                                                             # synthetic scene: artist card distance
 def cam_syn(sg, t):
     t0 = CUTS[0] if sg == 'sila' else CUTS[1]; u = (t - t0) / 3.63
@@ -140,7 +155,8 @@ def cam_syn(sg, t):
     C = np.array([dist * np.sin(ph), 0.004 * sh[1], DA - dist * np.cos(ph)])
     yaw = ph + np.radians(0.10) * sh[0]; pit = np.radians(0.08) * sh[1]
     R = rotA(np.array([1.0, 0, 0]), pit) @ rotA(np.array([0, 1.0, 0]), yaw)    # world->camera (y down, z forward)
-    return (R, C, 1040.0, 540.0, 960.0, 1.0), ph, dist
+    fs, cys = SYN[sg]
+    return (R, C, fs, 540.0, cys, 1.0), ph, dist
 
 # ---------------------------------------------------------------- objects
 # plane: dict(tex, cam, P(t)->pos, UV(t)->(U,V), w, op(t), layer, ...)
@@ -216,7 +232,7 @@ def objects(sg, t, s):
             card('silatag', 0.0, 1.50, 2.25, 1.95, 'front', 0.45, 1.2, 1.7, 30, CG)
             A_ = rotA(X, np.radians(13)) @ (-Y); ringname, ry, rr, om, th0, units = 'ringS', 0.50, 1.12, 0.42, 1.9, 2
         else:
-            card('fckY', 0.0, -2.96, 4.85, 4.3, 'back', 0.0, 1.2, -2.6, -30, YG)
+            card('fckY', 0.0, -2.80 if F45 else -2.96, 4.85, 4.3, 'back', 0.0, 1.2, -2.6, -30, YG)
             card('bugune', 0.0, 1.52, 2.25, 1.45, 'front', 0.45, 1.2, 1.7, 30, CG)
             A_ = rotA(X, np.radians(13)) @ (-Y); ringname, ry, rr, om, th0, units = 'ringD2', 0.55, 1.12, -0.42, 0.6, 2
         tx_ = tex(ringname, CG, wrap=True); band = 2 * np.pi * rr / units * tx_.H / tx_.W
@@ -232,26 +248,32 @@ def objects(sg, t, s):
             e = eOut4(u); P = fpos(Rm, Cm, x + dx * (1 - e), y, d)
             U0 = Rm.T @ np.array([1.0, 0, 0]); V0 = Rm.T @ np.array([0, -1.0, 0]); Rr = rotA(V0, np.radians(yaw0) * (1 - e))
             L.append(('plane', layer, dict(tex=tex(name, gain), cam='F', P=P, U=Rr @ U0, V=V0, w=w, op=sm1(0, 0.3, t - t_in))))
-        endc('logo', 21.05, 1.2, 1.5, 0.0, -0.08, 3.4, 2.35, YG, 30)
-        endc('date', 21.50, 1.1, -1.2, 0.0, 0.93, 3.0, 2.40, YG, -30)
-        endc('kisibasi', 21.85, 0.8, 0.0, 0.0, 1.17, 3.0, 0.62, CG, 0)
-        endc('prices', 21.85, 1.1, 1.2, 0.0, 1.40, 3.0, 1.95, YG, 30)
-        endc('rez', 22.15, 0.8, 0.0, 0.0, 1.74, 3.0, 0.74, CG, 0)
-        endc('phones', 22.20, 1.1, -1.2, 0.0, 1.95, 3.0, 2.45, CG, -30)
-        endc('venue', 22.6, 0.8, 0.0, 0.0, 2.45, 3.0, 0.80, CG, 0)
+        EY = END45 if F45 else END916
+        endc('logo', 21.05, 1.2, 1.5, 0.0, EY['logo'], 3.4, 2.35, YG, 30)
+        endc('date', 21.50, 1.1, -1.2, 0.0, EY['date'], 3.0, 2.40, YG, -30)
+        endc('kisibasi', 21.85, 0.8, 0.0, 0.0, EY['kisibasi'], 3.0, 0.62, CG, 0)
+        endc('prices', 21.85, 1.1, 1.2, 0.0, EY['prices'], 3.0, 1.95, YG, 30)
+        endc('rez', 22.15, 0.8, 0.0, 0.0, EY['rez'], 3.0, 0.74, CG, 0)
+        endc('phones', 22.20, 1.1, -1.2, 0.0, EY['phones'], 3.0, 2.45, CG, -30)
+        endc('venue', 22.6, 0.8, 0.0, 0.0, EY['venue'], 3.0, 0.80, CG, 0)
     return L
+
+END916 = dict(logo=-0.08, date=0.93, kisibasi=1.17, prices=1.40, rez=1.74, phones=1.95, venue=2.45)
+def _ey(ysc, d, cy=560.0): return (ysc - cy) / 1040.0 * d        # 4:5 screen y (with the window's cy) -> anchor-frame y
+END45 = dict(logo=_ey(392, 3.4), date=_ey(668, 3.0), kisibasi=_ey(742, 3.0), prices=_ey(818, 3.0), rez=_ey(912, 3.0),
+             phones=_ey(978, 3.0), venue=_ey(1100, 3.0))
 
 def render_obj(kind, p, cam):
     """-> list of (layer, rgba, bbox)"""
     out = []
     if kind == 'plane':
         tx_ = p['tex']; w = p['w']; h = w * tx_.H / tx_.W
-        res = r3d.plane(cam, tx_, p['P'], p['U'], p['V'], w, h, backdim=0.5)
+        res = r3d.plane(cam, tx_, p['P'], p['U'], p['V'], w, h, W=W, H=H, backdim=0.5)
         if res is not None:
             rgba, bb, md = res
             out.append((p['layer'], rgba * p['op'] if p['op'] < 0.999 else rgba, bb))
     else:
-        rg = r3d.ring(cam, p['tex'], p['O'], p['A'], p['E1'], p['r'], p['s0'], p['s1'], p['th'], p['units'], inside_flip=p['inside'], backdim=p['backdim'])
+        rg = r3d.ring(cam, p['tex'], p['O'], p['A'], p['E1'], p['r'], p['s0'], p['s1'], p['th'], p['units'], W=W, H=H, inside_flip=p['inside'], backdim=p['backdim'])
         for part in ('back', 'front'):
             if part in rg:
                 rgba, bb, md = rg[part]
@@ -286,7 +308,7 @@ def layers(sg, t):
         n = 6
         if kind == 'plane' and key in Da_ and key in Db_:
             ca, cb = corners(kind, Da_[key][1]), corners(kind, Db_[key][1])
-            ua, va, za = r3d.proj(*cam_for(sg, p['cam'], ta, sa_)[:5], ca); ub, vb, zb = r3d.proj(*cam_for(sg, p['cam'], tb, sb_)[:5], cb)
+            ua, va, za = r3d.proj(*cam_for(sg, p['cam'], ta, sa_)[:5], ca, W=W, H=H); ub, vb, zb = r3d.proj(*cam_for(sg, p['cam'], tb, sb_)[:5], cb, W=W, H=H)
             if np.all(za > 0.1) and np.all(zb > 0.1): n = int(np.clip(np.ceil(np.max(np.hypot(ub - ua, vb - va)) / 3.0), 2, 40))
             else: n = 12
         elif kind == 'ring':
@@ -308,11 +330,11 @@ def layers(sg, t):
             tk = t + ((k + 0.5) / NMB - 0.5) * SHUT
             cs = cam_syn(sg, tk)[0]
             if sg == 'sila': hpx, top_px, fx_img, sc, y_top_screen = 2352, 217, 743, 0.82, 380
-            else: hpx, top_px, fx_img, sc, y_top_screen = 2048, 462, 553, 1.0, 430
+            else: hpx, top_px, fx_img, sc, y_top_screen = 2048, 462, 553, 1.0, (470 if F45 else 430)
             wpx = DA / 1040.0; h_w = hpx * sc * wpx; w_w = h_w * at.W / at.H
             yc = (y_top_screen - 960) * wpx + (h_w / 2 - top_px * sc * wpx); xc = (at.W / 2 - fx_img) * sc * wpx
             lt = tk - (CUTS[0] if sg == 'sila' else CUTS[1]); rise = 0.06 * (1 - eOutX(lt / 0.9))
-            res = r3d.plane(cs, at, np.array([xc, yc + rise, DA]), np.array([1.0, 0, 0]), np.array([0, -1.0, 0]), w_w, h_w, backdim=1.0)
+            res = r3d.plane(cs, at, np.array([xc, yc + rise, DA]), np.array([1.0, 0, 0]), np.array([0, -1.0, 0]), w_w, h_w, W=W, H=H, backdim=1.0)
             if res is not None:
                 rgba, bb, md = res; x0, y0, x1, y1 = bb; art[y0:y1, x0:x1] += rgba / NMB
     return acc['front'], acc['back'], art
@@ -320,18 +342,24 @@ def layers(sg, t):
 def bg_transform(img, sg, t):
     """synthetic-camera parallax for the 2D background plate in the artist segments (far plane at ~8 m)"""
     cs, ph, dist = cam_syn(sg, t)
-    zb = 8.0; sc = (zb) / (zb - (DA - dist)); dx = 1040.0 * ph * (1 - DA / zb) * -1
-    M = np.float32([[sc, 0, 540 - sc * 540 + dx], [0, sc, 960 - sc * 960]])
+    zb = 8.0; sc = (zb) / (zb - (DA - dist)); dx = SYN[sg][0] * ph * (1 - DA / zb) * -1
+    M = np.float32([[sc, 0, W / 2 - sc * W / 2 + dx], [0, sc, H / 2 - sc * H / 2]])
     return cv2.warpAffine(img, M, (W, H), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_REFLECT)
 
 LOOK = {'flight': dict(sat=0.88, mid=1.0), 'sila': dict(sat=0.78, mid=1.05), 'dj': dict(sat=0.78, mid=1.05), 'end': dict(sat=0.85, mid=1.02)}
-SCR_ART = vprofile([0, 300, 700, 1100, 1450, 1920], [0.55, 0.42, 0.18, 0.18, 0.52, 0.72])
-SCR_END = vprofile([0, 500, 760, 1150, 1500, 1920], [0.25, 0.10, 0.18, 0.55, 0.66, 0.74])
-SCR_FL = vprofile([0, 400, 900, 1500, 1920], [0.18, 0.10, 0.05, 0.12, 0.25])
+if F45:
+    SCR_ART = vprofile([0, 80, 410, 735, 1020, 1350], [0.53, 0.42, 0.18, 0.18, 0.52, 0.71])
+    SCR_END = vprofile([0, 200, 400, 600, 900, 1350], [0.25, 0.10, 0.18, 0.55, 0.66, 0.74])
+    SCR_FL = vprofile([0, 250, 640, 1100, 1350], [0.18, 0.10, 0.05, 0.12, 0.25])
+else:
+    SCR_ART = vprofile([0, 300, 700, 1100, 1450, 1920], [0.55, 0.42, 0.18, 0.18, 0.52, 0.72])
+    SCR_END = vprofile([0, 500, 760, 1150, 1500, 1920], [0.25, 0.10, 0.18, 0.55, 0.66, 0.74])
+    SCR_FL = vprofile([0, 400, 900, 1500, 1920], [0.18, 0.10, 0.05, 0.12, 0.25])
 RIMC = s2l(np.array([255, 205, 60], np.float32) / 255)
 
 def render(f):
     t = f / FPS; sg = seg(t); rng = np.random.default_rng(5000 + f)
+    CUR['oy'] = oy_at(sg, t)
     s, sp = src_time(sg, t)
     bg = plate(plate_id(sg, s), s, max(sp, 0.05), LOOK[sg])
     # light envelope
@@ -377,12 +405,12 @@ def render(f):
         if -0.1 < d < 0: q = 1 + d / 0.1; wx = -260 * q * q; wl = int(30 + 190 * q)
         elif 0 <= d < 0.1: q = 1 - d / 0.1; wx = 260 * q * q; wl = int(30 + 190 * q)
     if abs(z - 1) > 1e-4 or wx != 0:
-        M = np.float32([[z, 0, 540 - z * 540 + wx], [0, z, 960 - z * 960]])
+        M = np.float32([[z, 0, W / 2 - z * W / 2 + wx], [0, z, H / 2 - z * H / 2]])
         comp = cv2.warpAffine(comp, M, (W, H), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_REFLECT)
     if wl > 1: comp = cv2.blur(comp, (wl, 1), borderType=cv2.BORDER_REFLECT)
     comp *= VIG * fo
     # slight lateral chromatic aberration
-    ca = 1.0012; Mr = np.float32([[ca, 0, 540 - ca * 540], [0, ca, 960 - ca * 960]])
+    ca = 1.0012; Mr = np.float32([[ca, 0, W / 2 - ca * W / 2], [0, ca, H / 2 - ca * H / 2]])
     comp[..., 0] = cv2.warpAffine(np.ascontiguousarray(comp[..., 0]), Mr, (W, H), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_REFLECT)
     out = l2s(comp)
     gr = cv2.GaussianBlur(rng.standard_normal((H, W)).astype(np.float32), (0, 0), 0.65); gr /= gr.std() + 1e-6
@@ -390,8 +418,12 @@ def render(f):
     out = np.clip(out + (gr * (0.022 * (0.55 + 0.9 * lo * (1 - lo) * 2.5)))[..., None], 0, 1)
     cv2.imwrite(f'{OD}/{f:05d}.jpg', (out[..., ::-1] * 255 + 0.5).astype(np.uint8), [cv2.IMWRITE_JPEG_QUALITY, 96])
 
-for f in (only if only is not None else range(WK, NF, NW)):
-    if only is None and os.path.exists(f'{OD}/{f:05d}.jpg'): continue
-    render(f)
-    if f % 30 == WK: print('w', WK, 'frame', f, flush=True)
-print('worker', WK, 'done')
+if __name__ == '__main__':
+    WK, NW = int(sys.argv[1]), int(sys.argv[2])
+    only = [int(v) for v in sys.argv[3].split(',')] if len(sys.argv) > 3 else None
+    os.makedirs(OD, exist_ok=True)
+    for f in (only if only is not None else range(WK, NF, NW)):
+        if only is None and os.path.exists(f'{OD}/{f:05d}.jpg'): continue
+        render(f)
+        if f % 30 == WK: print('w', WK, 'frame', f, flush=True)
+    print('worker', WK, 'done')

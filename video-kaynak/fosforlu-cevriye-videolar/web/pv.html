@@ -138,11 +138,18 @@ function ruleLabelA(str, cx, y, o, p, t0, extra = {}) {
 }
 // ---------------- layers ----------------
 const K = new URLSearchParams(location.search).get('k') || 'dj';
+const F45 = new URLSearchParams(location.search).get('f') === '45';      // 1080x1350 feed post layout
+const PH = F45 ? 1350 : 1920; window.PAGEH = PH;
+document.documentElement.style.height = PH + 'px'; document.body.style.height = PH + 'px'; SV.setAttribute('height', PH);
+const LY = F45 ? { logo: [540, 92, 365], lab: [218, 19], n27: [250, 850], n27c: 434, yb: 858, dj: [21, 720, 46, 212, 44], sila: [21, 196, 30, 218, 40],
+                   date: [1122, 26], hair: 1166, rez: [1188, 17], ph: [1213, 37], ven: [1294, 15] }
+               : { logo: [540, 190, 450], lab: [372, 22], n27: [452, 968], n27c: 650, yb: 1196, dj: [24, 860, 56, 262, 52], sila: [24, 236, 36, 262, 46],
+                   date: [1532, 31], hair: 1612, rez: [1660, 20], ph: [1694, 44], ven: [1846, 18] };
 const BACK = sv('g', { id: 'back' }), FRONT = sv('g', { id: 'front' });
 window.setLayer = (L) => { BACK.classList.toggle('hide', L === 'front'); FRONT.classList.toggle('hide', L === 'back'); document.body.classList.toggle('pv', L === 'all'); };
 
 // ---- 2027 numerals behind the artist, one element per digit (fluorescent strike on the first hits) ----
-const N27Y = 452, N27W = 968;
+const N27Y = LY.n27[0], N27W = LY.n27[1];
 const yfs = fitFs('2027', ARCH, 900, N27W, '62.5%', 'normal', -0.012);
 const N27 = sv('g', {}, BACK);
 const full = text('2027', { fam: ARCH, wt: 900, fs: yfs, stretch: '62.5%', ls: -0.012, x: 540, y: N27Y, anchor: 'c', fill: C.yellow }, N27);
@@ -193,36 +200,36 @@ function buildLogo(cx, top, W, p) {
   an({ g: w.g, inner: w.inner, el: pl, kind: 'draw', t0: 1.5, d: 0.9, len });
   T('Bir başka meyhane..', { fam: 'Montserrat', wt: 600, style: 'italic', fs: 0.053 * W, x: x0 + 0.993 * W, y: top + 0.252 * W, base: true, anchor: 'r', fill: C.cream }, p, { kind: 'rise', t0: 1.95, d: 0.7, dy: 14 });
 }
-buildLogo(540, 190, 450, LOGO);
+buildLogo(LY.logo[0], LY.logo[1], LY.logo[2], LOGO);
 
 const MAIN = sv('g', {}, FRONT);
-ruleLabelA('AÇILIŞA ÖZEL  ·  2027 YILBAŞI GECESİ', 540, 372, { fs: 22, len: 64, gap: 22 }, MAIN, 2.05);
+ruleLabelA('AÇILIŞA ÖZEL  ·  2027 YILBAŞI GECESİ', 540, LY.lab[0], { fs: LY.lab[1], len: 64, gap: 22 }, MAIN, 2.05);
 
 // ---- artist block (lower third) ----
-const YB = 1196;
+const YB = LY.yb; const DJL = LY.dj, SLL = LY.sila;
 if (K === 'dj') {
-  ruleLabelA('DJ PERFORMANS', 540, YB, { fs: 24, len: 80 }, MAIN, 2.85);
-  const lw = 860, lh = lw * 312 / 2124; const w = grp(MAIN, [540 - lw / 2 - 6, YB + 44, lw + 12, lh + 26]);
-  sv('image', { href: 'fck_cream.png', x: 540 - lw / 2, y: YB + 56, width: lw, height: lh }, w.inner);
+  ruleLabelA('DJ PERFORMANS', 540, YB, { fs: DJL[0], len: 80 }, MAIN, 2.85);
+  const lw = DJL[1], lh = lw * 312 / 2124; const w = grp(MAIN, [540 - lw / 2 - 6, YB + DJL[2] - 12, lw + 12, lh + 26]);
+  sv('image', { href: 'fck_cream.png', x: 540 - lw / 2, y: YB + DJL[2], width: lw, height: lh }, w.inner);
   an({ g: w.g, inner: w.inner, kind: 'wipe', t0: 3.05, d: 1.0, clip: w.g._clip, cx: 540, w: lw + 12 });
-  T('80’lerden bugüne', { fam: SERIF, style: 'italic', fs: 52, x: 540, y: YB + 262, anchor: 'c', base: true, fill: C.cream }, MAIN, { kind: 'mask', t0: 3.75, d: 0.95 });
+  T('80’lerden bugüne', { fam: SERIF, style: 'italic', fs: DJL[4], x: 540, y: YB + DJL[3], anchor: 'c', base: true, fill: C.cream }, MAIN, { kind: 'mask', t0: 3.75, d: 0.95 });
 } else {
-  ruleLabelA('CANLI MÜZİK  ·  SAHNEDE', 540, YB, { fs: 24, len: 70 }, MAIN, 2.85);
-  T('SILA', { fam: ARCH, wt: 900, fs: 236, stretch: '62.5%', ls: 0.02, x: 540, y: YB + 36, anchor: 'c', fill: C.cream }, MAIN, { kind: 'mask', t0: 3.05, d: 1.0 });
-  T('şarkılarıyla yeni yıla birlikte giriyoruz', { fam: SERIF, style: 'italic', fs: 46, x: 540, y: YB + 262, anchor: 'c', base: true, fill: C.cream }, MAIN, { kind: 'mask', t0: 3.75, d: 0.95 });
+  ruleLabelA('CANLI MÜZİK  ·  SAHNEDE', 540, YB, { fs: SLL[0], len: 70 }, MAIN, 2.85);
+  T('SILA', { fam: ARCH, wt: 900, fs: SLL[1], stretch: '62.5%', ls: 0.02, x: 540, y: YB + SLL[2], anchor: 'c', fill: C.cream }, MAIN, { kind: 'mask', t0: 3.05, d: 1.0 });
+  T('şarkılarıyla yeni yıla birlikte giriyoruz', { fam: SERIF, style: 'italic', fs: SLL[4], x: 540, y: YB + SLL[3], anchor: 'c', base: true, fill: C.cream }, MAIN, { kind: 'mask', t0: 3.75, d: 0.95 });
 }
 // ---- event facts (after the drop) ----
-T('31 ARALIK 2026  ·  PERŞEMBE', { fam: ARCH, wt: 700, fs: 31, ls: 0.32, stretch: '100%', x: 540, y: 1532, anchor: 'c', fill: C.yellow }, MAIN, { kind: 'track', t0: 6.85, d: 0.9 });
-hairline(380, 1612, 320, MAIN, { t0: 7.05, d: 0.9, cx: 540 }, 0.32);
-T('REZERVASYON', { fam: ARCH, wt: 700, fs: 20, ls: 0.34, stretch: '100%', x: 540, y: 1660, anchor: 'c', fill: C.cream }, MAIN, { kind: 'rise', t0: 7.25, d: 0.7, dy: 12, op: 0.72 });
-T('0 533 343 41 30   ·   0 546 543 60 69', { fam: ARCH, wt: 600, fs: 44, ls: 0.04, stretch: '100%', x: 540, y: 1694, anchor: 'c', fill: C.cream }, MAIN, { kind: 'mask', t0: 7.35, d: 0.9 });
-T('LIVERPOOL MARİNA', { fam: ARCH, wt: 700, fs: 18, ls: 0.42, stretch: '100%', x: 540, y: 1846, anchor: 'c', fill: C.cream }, MAIN, { kind: 'fade', t0: 7.7, d: 0.9, op: 0.62 });
+T('31 ARALIK 2026  ·  PERŞEMBE', { fam: ARCH, wt: 700, fs: LY.date[1], ls: 0.32, stretch: '100%', x: 540, y: LY.date[0], anchor: 'c', fill: C.yellow }, MAIN, { kind: 'track', t0: 6.85, d: 0.9 });
+hairline(380, LY.hair, 320, MAIN, { t0: 7.05, d: 0.9, cx: 540 }, 0.32);
+T('REZERVASYON', { fam: ARCH, wt: 700, fs: LY.rez[1], ls: 0.34, stretch: '100%', x: 540, y: LY.rez[0], anchor: 'c', fill: C.cream }, MAIN, { kind: 'rise', t0: 7.25, d: 0.7, dy: 12, op: 0.72 });
+T('0 533 343 41 30   ·   0 546 543 60 69', { fam: ARCH, wt: 600, fs: LY.ph[1], ls: 0.04, stretch: '100%', x: 540, y: LY.ph[0], anchor: 'c', fill: C.cream }, MAIN, { kind: 'mask', t0: 7.35, d: 0.9 });
+T('LIVERPOOL MARİNA', { fam: ARCH, wt: 700, fs: LY.ven[1], ls: 0.42, stretch: '100%', x: 540, y: LY.ven[0], anchor: 'c', fill: C.cream }, MAIN, { kind: 'fade', t0: 7.7, d: 0.9, op: 0.62 });
 
 // ---------------- render ----------------
 window.render = (t) => {
   for (let i = 0; i < 4; i++) { const v = digitLevel(i, t); DIG[i].setAttribute('opacity', v.toFixed(4)); DIG[i].style.display = v <= 0.001 ? 'none' : ''; }
   const pk = 1 + 0.018 * eIO((t - 1.0) / 13.0) + 0.012 * Math.exp(-Math.max(0, t - 6.25) / 0.35) * (t >= 6.25 ? 1 : 0);
-  N27.setAttribute('transform', `translate(540,650) scale(${pk.toFixed(5)}) translate(-540,-650)`);
+  N27.setAttribute('transform', `translate(540,${LY.n27c}) scale(${pk.toFixed(5)}) translate(-540,${-LY.n27c})`);
   for (const a of AN) apply(a, t);
 };
 window.render(0);

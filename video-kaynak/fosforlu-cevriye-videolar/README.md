@@ -1,12 +1,13 @@
 # Fosforlu Cevriye: DJ, Sıla ve 3D efekt videoları
 
-Teslim dosyaları repo kökündeki `fosforlu-cevriye-videolar/` klasöründe. Hepsi 1080x1920 (story/reels), 30 fps, H.264 + AAC.
+Teslim dosyaları repo kökündeki `fosforlu-cevriye-videolar/` klasöründe. Story/reels için 1080x1920, gönderi (feed) için 1080x1350 (4:5). Hepsi 30 fps, H.264 + AAC.
 
 | Dosya | Süre | İçerik |
 |---|---|---|
 | `1-dj-furkan-can-kutlu-sesli.mp4` | 15 sn | DJ afiş videosu, gecenin görüntüleri üzerinde |
 | `2-sila-sesli.mp4` | 15 sn | Sıla afiş videosu, gecenin görüntüleri üzerinde |
 | `3-efekt-video-sesli.mp4` | 24,6 sn | Mekânın içinde gezen kamera, sahneye oturan 3D yazılar, DJ ve Sıla |
+| `*-4x5-sesli.mp4` | aynı | Aynı videoların 1080x1350 gönderi versiyonu |
 | `*-sessiz.mp4` | aynı | Müziksiz kopya: Instagram'da müziği uygulamadan eklemek için |
 
 ## Bilgiler
@@ -86,6 +87,20 @@ Müzik 132 BPM, drop 6,25 sn'de.
   - Kamera sanatçının etrafında hafif yay çiziyor, halka perspektifle dönüyor.
   - Arka plan alan derinliğiyle bulanık, gerçek görüntü akmaya devam ediyor.
 
+## 4:5 gönderi versiyonları
+
+Animasyon, zamanlama ve müzik 9:16 ile aynı. Kadraj 1350 piksel yüksekliğe göre yeniden kuruldu:
+
+- **Video 1/2:**
+  - Yazı düzeni yeni boyuta göre yeniden yerleştirildi (`pv.html?f=45`): logo, 2027, sanatçı, isim bloğu, tarih, rezervasyon. Yazılar 9:16'nın yaklaşık %85'i boyutunda.
+  - Sanatçı 9:16'nın yaklaşık %83'ü ölçekte, 2027'nin önünde aynı yerde.
+  - Arka plan 9:16 görüntünün dikey bir penceresi. Pencere her plan için ayrı seçildi, kalabalık daha çok görünsün diye çoğunlukla alt tarafa yakın.
+- **Video 3:**
+  - Aynı kamera çözümü kullanıldı. 4:5 kare, görüntünün dikey bir penceresi; kameranın optik merkezi de aynı miktarda kaydırıldı. Böylece 3D yazılar sahneye kilitli kalıyor.
+  - Uçuş boyunca pencere içeriği takip ediyor: tabelada üstte, salonda halkalar ve kalabalık birlikte görünecek şekilde aşağıda. Geçişler yumuşak, hafif bir kamera eğilmesi gibi.
+  - Sanatçı sahneleri biraz daha geniş bir sanal lensle çekildi. İsim, sanatçı, halka ve alt yazı kareye sığıyor.
+  - Kapanış kartı dikeyde sıkıştırıldı. Logo büyük avizenin hemen altında, bilgiler altında, en altta kalabalık görünüyor.
+
 ## Müzik
 
 - Müşterinin gönderdiği taslak parça kullanıldı (132 BPM).
@@ -112,11 +127,13 @@ Gerekenler:
 3. **Video 1/2:**
    - `node rl.js <web/pv.html> k=dj|k=sila lay/<k> 30 0 450` yazı katmanlarını çiziyor.
    - `pvcomp.py edl/cfg_<k>.json <işçi> <işçi sayısı>` birleştiriyor.
+   - 4:5: `rl.js` sorgusu `k=<k>&f=45`, ayar dosyası `edl/cfg_<k>45.json`. Hepsini `run45.sh` sırayla yapıyor.
 4. **Video 3:**
    - `sfm.py <video> <t0> <t1> sfm/<ad>` kamerayı çözüyor, `sfm_times.py` kare zamanlarını tam karelere oturtuyor.
    - `v3scene.py` iki çözümü hizalıyor ve tabelanın yerini buluyor.
    - `node tex.js web/tex.html tex <adlar>` yazı dokularını üretiyor.
    - `v3comp.py <işçi> <işçi sayısı>` birleştiriyor.
+   - 4:5: `V3FMT=45 v3comp.py ...` (ya da `run45v3.sh`). Pencere programı `v3comp.py` içinde `OYK`. `v3probe.py <t0> <t1>` her nesnenin 9:16 karedeki yerini yazdırıyor; pencere buna göre seçildi.
 5. **Müzik:** `music.py <taslak.wav> aud/m246.wav 24.6`, ardından ffmpeg ile +3,5 dB ve limiter.
 6. **Kodlama:** `enc.sh <kareler> <ses> <sesli.mp4> <sessiz.mp4>`
 

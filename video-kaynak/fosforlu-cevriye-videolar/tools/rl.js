@@ -10,6 +10,8 @@ const [,, html, q, out, fps, f0, f1, step] = process.argv;
   p.on('console', m => { if (m.type() === 'error') console.log('CONSOLE', m.text()); });
   await p.goto('file://' + html + (q && q !== '-' ? '?' + q : ''));
   await p.evaluate(async () => { await window.ready; });
+  const PH = await p.evaluate(() => window.PAGEH || 1920);
+  if (PH !== 1920) await p.setViewportSize({ width: 1080, height: PH });
   await p.evaluate(async () => { const ims = [...document.querySelectorAll('image')]; await Promise.all(ims.map(i => i.decode ? i.decode().catch(() => {}) : 0)); });
   await p.waitForTimeout(300);
   const t0 = Date.now(), st = +(step || 1);

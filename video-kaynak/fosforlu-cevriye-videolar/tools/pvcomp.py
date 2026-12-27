@@ -5,7 +5,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import look
 A = json.load(open(sys.argv[1])); WK, NW = int(sys.argv[2]), int(sys.argv[3])
 only = [int(v) for v in sys.argv[4].split(',')] if len(sys.argv) > 4 else None
-W, H, FPS, NF = 1080, 1920, A['fps'], A['frames']
+W, H, FPS, NF = 1080, A.get('H', 1920), A['fps'], A['frames']   # H 1350 = 4:5 feed version (plates are cropped)
 LD, OD, FD = A['layers'], A['out'], A['framesdir']; os.makedirs(OD, exist_ok=True)
 E = json.load(open(A['edl']))['shots']
 
@@ -108,7 +108,12 @@ def plate(t):
     cxz, cyz = sh_.get('cx', W / 2), sh_.get('cy', H / 2)
     if abs(z - 1) > 1e-4 or sh_.get('dx', 0) or sh_.get('dy', 0):
         M = np.float32([[z, 0, cxz - z * cxz + sh_.get('dx', 0) * u], [0, z, cyz - z * cyz + sh_.get('dy', 0) * u]])
-        im = cv2.warpAffine(im, M, (W, H), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_REFLECT)
+        im = cv2.warpAffine(im, M, (W, im.shape[0]), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_REFLECT)
+    if im.shape[0] != H:                           # 4:5: vertical window into the 9:16 plate, optionally panned over the shot
+        oy = A.get('plateOyShot', {}).get(sid, A.get('plateOy', (im.shape[0] - H) // 2))
+        if isinstance(oy, list): oy = oy[0] + (oy[1] - oy[0]) * eIO(u)
+        oy = int(round(min(max(oy, 0), im.shape[0] - H)))
+        im = im[oy:oy + H]
     return s2l(im), sh_
 
 DR = A['drop']; BEAT0, BEAT = A['beat0'], A['beat']
