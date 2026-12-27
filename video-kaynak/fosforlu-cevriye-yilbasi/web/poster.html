@@ -1,0 +1,256 @@
+<!doctype html><html lang="tr"><head><meta charset="utf-8">
+<link rel="stylesheet" href="../../fonts/node_modules/@fontsource-variable/archivo/wdth.css">
+<link rel="stylesheet" href="../../fonts/node_modules/@fontsource/instrument-serif/400-italic.css">
+<link rel="stylesheet" href="../../fonts/node_modules/@fontsource/instrument-serif/400.css">
+<link rel="stylesheet" href="../../fonts/node_modules/@fontsource/kaushan-script/400.css">
+<link rel="stylesheet" href="../../fonts/node_modules/@fontsource/montserrat/600-italic.css">
+<style>
+html,body{margin:0;background:transparent;font-synthesis:none;overflow:hidden}
+body.pv{background:#0c0806}
+#st{position:absolute;left:0;top:0;overflow:hidden}
+svg{position:absolute;left:0;top:0;overflow:visible}
+.hide{display:none}
+</style>
+<script src="cevriye.js"></script>
+</head><body>
+<div id="st"><svg id="sv" xmlns="http://www.w3.org/2000/svg"></svg></div>
+<script>window.ready=new Promise(r=>window.__ready=r);</script>
+<script type="module">
+// ---------------------------------------------------------------------------------------------
+// Fosforlu Cevriye — 2027 New Year's Eve poster set. Static layout; layers: back (behind the
+// singer), front (above), guide (preview only). URL hash: #fmt=story-main&layer=front
+// ---------------------------------------------------------------------------------------------
+const Q = Object.fromEntries(location.hash.slice(1).split('&').filter(Boolean).map(s => s.split('=')));
+const FMT = Q.fmt || 'story-main', LAYER = Q.layer || 'all';
+await Promise.all([
+  document.fonts.load('900 100px "Archivo Variable"', '2027ÇŞĞÜÖİ'),
+  document.fonts.load('700 100px "Archivo Variable"', 'ÇŞĞÜÖİ'),
+  document.fonts.load('500 100px "Archivo Variable"', 'ÇŞĞÜÖİ'),
+  document.fonts.load('italic 400 100px "Instrument Serif"', 'Yılbaşı Gecesi şçğüöİ'),
+  document.fonts.load('400 100px "Instrument Serif"', 'şçğüöİ'),
+  document.fonts.load('400 100px "Kaushan Script"', 'Fosforlu'),
+  document.fonts.load('italic 600 100px Montserrat', 'Bir başka meyhane..'),
+]);
+await document.fonts.ready;
+
+const NS = 'http://www.w3.org/2000/svg';
+const SV = document.getElementById('sv'), ST = document.getElementById('st');
+const C = { yellow: '#FBD20A', yext: '#C68A05', cream: '#F3E6D2', ink: '#0c0806', dot: '#120a07' };
+function sv(tag, a, p) { const e = document.createElementNS(NS, tag); for (const k in a) e.setAttribute(k, a[k]); (p || SV).appendChild(e); return e; }
+const CX = document.createElement('canvas').getContext('2d');
+// ink metrics for a string in a font (canvas uses the same faces)
+function ink(str, font, stretch = 'normal', ls = 0) {
+  const KW = { '62.5%': 'extra-condensed', '75%': 'condensed', '87.5%': 'semi-condensed', '100%': 'normal', 'normal': 'normal', '112.5%': 'semi-expanded', '125%': 'expanded' };
+  CX.font = font; CX.fontStretch = KW[stretch] || 'normal'; CX.letterSpacing = ls + 'px';
+  const m = CX.measureText(str);
+  return { l: m.actualBoundingBoxLeft, r: m.actualBoundingBoxRight, a: m.actualBoundingBoxAscent, d: m.actualBoundingBoxDescent, w: m.width };
+}
+// SVG text placed by its ink box: anchor 'l'|'c'|'r' on x, top of ink at y (or baseline if base=true)
+function text(str, o, p) {
+  const fam = o.fam, wt = o.wt || 400, st = o.style || 'normal', fs = o.fs, ls = o.ls || 0;
+  const stretch = o.stretch || 'normal';
+  const font = `${st} ${wt} ${fs}px ${fam}`;
+  const m = ink(str, font, stretch, ls * fs);
+  const iw = m.l + m.r - (ls ? ls * fs : 0);
+  let x = o.x;
+  if (o.anchor === 'c') x = o.x - iw / 2 + m.l; else if (o.anchor === 'r') x = o.x - iw + m.l; else x = o.x + m.l;
+  const y = o.base ? o.y : o.y + m.a;
+  const t = sv('text', { x, y, fill: o.fill || C.cream, 'font-family': fam, 'font-weight': wt, 'font-style': st, 'font-size': fs,
+    'letter-spacing': ls * fs, 'font-stretch': stretch === 'normal' ? '100%' : stretch, opacity: o.op ?? 1 }, p);
+  t.textContent = str;
+  t._m = { x0: x - m.l, x1: x - m.l + iw, top: y - m.a, base: y, bot: y + m.d, w: iw };
+  return t;
+}
+// font size so that the ink width of str equals W
+function fitFs(str, fam, wt, W, stretch = 'normal', style = 'normal', ls = 0) {
+  const m = ink(str, `${style} ${wt} 100px ${fam}`, stretch, ls * 100);
+  return 100 * W / (m.l + m.r - ls * 100);
+}
+const ARCH = '"Archivo Variable"', SERIF = '"Instrument Serif"';
+
+// ---- brand logo: "Fosforlu" + heartbeat + dotted CEVRİYE + tagline (proportions from the client's draft) ----
+function logo(cx, top, W, p) {
+  const g = sv('g', {}, p);
+  const d = window.CEV; const [vx, vy, vw, vh] = d.viewBox; const k = W / vw;
+  const x0 = cx - W / 2;
+  const cg = sv('g', { transform: `translate(${x0},${top}) scale(${k}) translate(${-vx},${-vy})` }, g);
+  sv('path', { d: d.extrusion, fill: C.yext }, cg);
+  for (const f of d.face) sv('path', { d: f, fill: C.yellow }, cg);
+  for (const [i, px, py] of d.dots) sv('circle', { cx: px, cy: py, r: d.r, fill: C.dot }, cg);
+  // "Fosforlu" (Kaushan Script), baseline 0.064W above CEVRİYE, cap height ~0.078W
+  const fs = 0.112 * W;
+  text('Fosforlu', { fam: '"Kaushan Script"', fs, x: x0 + 0.046 * W, y: top - 0.064 * W, base: true, fill: C.cream }, g);
+  // heartbeat line (from the draft): flat, ECG burst, flat (right side sits a hair higher)
+  const L = (u) => x0 + (0.497 + u * 0.498) * W, Y = (v) => top + v * W;
+  const pts = [[0, -0.094], [0.366, -0.094], [0.385, -0.119], [0.413, -0.059], [0.433, -0.153], [0.459, -0.027],
+    [0.482, -0.167], [0.507, -0.036], [0.528, -0.133], [0.553, -0.075], [0.574, -0.1], [1, -0.1]];
+  sv('polyline', { points: pts.map(([u, v]) => `${L(u).toFixed(2)},${Y(v).toFixed(2)}`).join(' '), fill: 'none', stroke: C.cream,
+    'stroke-width': 0.0072 * W, 'stroke-linejoin': 'miter', 'stroke-miterlimit': 6, 'stroke-linecap': 'butt' }, g);
+  // tagline, right-aligned to the wordmark
+  text('Bir başka meyhane..', { fam: 'Montserrat', wt: 600, style: 'italic', fs: 0.053 * W, x: x0 + 0.993 * W, y: top + 0.252 * W, base: true, anchor: 'r', fill: C.cream }, g);
+  const hgt = vh * k;
+  g._box = { x0, x1: x0 + W, top: top - 0.17 * W, cevBot: top + hgt, bot: top + 0.265 * W };
+  return g;
+}
+function hair(x, y, w, p, op = 0.5, col = C.cream) { return sv('rect', { x, y: y - 0.75, width: w, height: 1.5, fill: col, opacity: op }, p); }
+// label with hairlines on both sides
+function ruleLabel(str, cx, y, o, p) {
+  const t = text(str, { fam: ARCH, wt: 700, fs: o.fs, ls: o.ls ?? 0.38, x: cx, y, anchor: 'c', fill: o.fill || C.yellow, stretch: '100%' }, p);
+  const m = t._m, gap = o.gap ?? 26, len = o.len ?? 90, my = (m.top + m.base) / 2;
+  hair(m.x0 - gap - len, my, len, p, o.hop ?? 0.55, o.hcol || C.cream);
+  hair(m.x1 + gap, my, len, p, o.hop ?? 0.55, o.hcol || C.cream);
+  return t;
+}
+
+const FORMATS = {};
+FORMATS['story-main'] = () => {
+  const Wd = 1080, Hd = 1920;
+  const back = sv('g', { class: 'L back' }), front = sv('g', { class: 'L front' });
+  // 2027 — behind the singer
+  const yfs = fitFs('2027', ARCH, 900, 980, '62.5%', 'normal', -0.012);
+  const y27 = text('2027', { fam: ARCH, wt: 900, fs: yfs, stretch: '62.5%', ls: -0.012, x: 540, y: +(Q.y27 || 496), anchor: 'c', fill: C.yellow }, back);
+  if (Q.n27 === 'neon') { // tube outline: coloured sheath + hot core
+    y27.setAttribute('fill', 'none'); y27.setAttribute('stroke', C.yellow); y27.setAttribute('stroke-width', 9); y27.setAttribute('stroke-linejoin', 'round');
+    const core = y27.cloneNode(true); core.setAttribute('stroke', '#FFF6C8'); core.setAttribute('stroke-width', 3.2); back.appendChild(core);
+  }
+  // logo + opening label
+  const lg = logo(540, 262, 560, front);
+  ruleLabel('AÇILIŞA ÖZEL', 540, 444, { fs: 25 }, front);
+  // title over her waist
+  const tfs = 150;
+  const ttl = text('Yılbaşı Gecesi', { fam: SERIF, style: 'italic', fs: tfs, x: 540, y: 1282, anchor: 'c', base: true, fill: C.cream }, front);
+  const dt = text('31 ARALIK 2026  ·  PERŞEMBE', { fam: ARCH, wt: 700, fs: 27, ls: 0.34, stretch: '100%', x: 540, y: 1318, anchor: 'c', fill: C.yellow }, front);
+  // line-up: two columns with a hairline divider
+  const yL = 1414, colL = 300, colR = 780;
+  text('CANLI MÜZİK', { fam: ARCH, wt: 700, fs: 20, ls: 0.34, stretch: '100%', x: colL, y: yL, anchor: 'c', fill: C.cream, op: 0.72 }, front);
+  text('SILA', { fam: ARCH, wt: 900, fs: 112, stretch: '62.5%', ls: 0.02, x: colL, y: yL + 40, anchor: 'c', fill: C.cream }, front);
+  text('şarkılarıyla yeni yıla birlikte giriyoruz', { fam: SERIF, style: 'italic', fs: 27, x: colL, y: yL + 182, anchor: 'c', base: true, fill: C.cream, op: 0.85 }, front);
+  sv('rect', { x: 539.25, y: yL - 6, width: 1.5, height: 200, fill: C.cream, opacity: 0.35 }, front);
+  text('DJ PERFORMANS', { fam: ARCH, wt: 700, fs: 20, ls: 0.34, stretch: '100%', x: colR, y: yL, anchor: 'c', fill: C.cream, op: 0.72 }, front);
+  const lw = 400, lh = lw * 312 / 2124;
+  sv('image', { href: 'fck_cream.png', x: colR - lw / 2, y: yL + 62, width: lw, height: lh }, front);
+  text('80’lerden bugüne', { fam: SERIF, style: 'italic', fs: 27, x: colR, y: yL + 182, anchor: 'c', base: true, fill: C.cream, op: 0.85 }, front);
+  // all night
+  ruleLabel('VE GECE BOYUNCA', 540, 1636, { fs: 19, ls: 0.34, fill: C.cream, hop: 0.35, len: 70 }, front).setAttribute('opacity', 0.72);
+  text('ORYANTAL ŞOV  ·  PERKÜSYON ŞOV', { fam: ARCH, wt: 800, fs: 34, ls: 0.16, stretch: '100%', x: 540, y: 1670, anchor: 'c', fill: C.yellow }, front);
+  // reservation
+  text('REZERVASYON', { fam: ARCH, wt: 700, fs: 19, ls: 0.34, stretch: '100%', x: 540, y: 1740, anchor: 'c', fill: C.cream, op: 0.72 }, front);
+  text('0 533 343 41 30   ·   0 546 543 60 69', { fam: ARCH, wt: 600, fs: 40, ls: 0.04, stretch: '100%', x: 540, y: 1772, anchor: 'c', fill: C.cream }, front);
+  text('LIVERPOOL MARİNA', { fam: ARCH, wt: 700, fs: 17, ls: 0.42, stretch: '100%', x: 540, y: 1856, anchor: 'c', fill: C.cream, op: 0.6 }, front);
+  return { Wd, Hd, back, front, meta: { y27: y27._m, title: ttl._m, logo: lg._box } };
+};
+
+// shared menu content (from the client's draft, verbatim)
+const MENU = [
+  ['ZENGİN LIVERPOOL TABAĞI', ['Zeytinyağlı Vişneli Yaprak Sarma', 'Tekmili Fava · Girit Ezme · Ezine Peyniri', 'Domates · Salatalık · Dana Füme · İzmir Çaçığı', 'Zeytinyağlı Çanak Enginar · Deniz Börülcesi']],
+  ['ARA SICAK', ['Paçanga Böreği']],
+  ['LIVERPOOL SALATA', ['Roka · Cherry Domates · Salatalık · Nar · Ceviz']],
+  ['ANA YEMEK', ['Cafe de Paris Soslu Dana Rosto']],
+  ['TATLI · MEYVE', ['Yılbaşı Pastası · Mevsim Meyveleri']],
+];
+const PRICES = ['4.500 ₺', '5.000 ₺', '5.500 ₺'];
+const ALCO = ['2 kişiye 35’lik', '3 kişiye 50’lik', '4 kişiye 70’lik'];
+function label(str, x, y, p, o = {}) { return text(str, { fam: ARCH, wt: 700, fs: o.fs || 20, ls: o.ls ?? 0.34, stretch: '100%', x, y, anchor: o.anchor || 'c', fill: o.fill || C.cream, op: o.op ?? 0.72 }, p); }
+function menuBlock(cx, y, p, o = {}) {
+  const lfs = o.lfs || 21, ifs = o.ifs || 36, lh = o.lh || 47, gap = o.gap || 36, lg = o.lg || 16;
+  for (const [h, items] of MENU) {
+    label(h, cx, y, p, { fs: lfs, fill: C.yellow, op: 1 });
+    y += lfs * 0.74 + lg;
+    for (const it0 of items) { const it = it0.replaceAll(' · ', '\u2002·\u2002'); const t = text(it, { fam: SERIF, fs: ifs, x: cx, y: y + ifs * 0.78, base: true, anchor: 'c', fill: C.cream }, p); y += lh; }
+    y += gap;
+  }
+  return y - gap;
+}
+FORMATS['story-menu'] = () => {
+  const Wd = 1080, Hd = 1920;
+  const back = sv('g', { class: 'L back' }), front = sv('g', { class: 'L front' });
+  // optional faint 2027 watermark behind the menu (off by default: reads muddy over warm black)
+  const yfs = fitFs('2027', ARCH, 900, 1180, '62.5%', 'normal', -0.012);
+  if (+Q.wop) text('2027', { fam: ARCH, wt: 900, fs: yfs, stretch: '62.5%', ls: -0.012, x: 540, y: +(Q.wy || 1180), anchor: 'c', fill: C.yellow, op: +(Q.wop || 0.007) }, back);
+  logo(540, 246, 470, front);
+  ruleLabel('AÇILIŞA ÖZEL  ·  31 ARALIK 2026', 540, 414, { fs: 21, len: 70 }, front);
+  text('Yılbaşı Menüsü', { fam: SERIF, style: 'italic', fs: 132, x: 540, y: 588, base: true, anchor: 'c', fill: C.cream }, front);
+  const yEnd = menuBlock(540, 650, front);
+  hair(340, yEnd + 44, 400, front, 0.35);
+  // prices
+  const yP = yEnd + 92;
+  label('KİŞİ BAŞI', 540, yP, front);
+  const cols = [250, 540, 830];
+  PRICES.forEach((pz, i) => text(pz, { fam: ARCH, wt: 800, fs: 74, stretch: '75%', x: cols[i], y: yP + 40, anchor: 'c', fill: C.yellow }, front));
+  for (const xv of [395, 685]) sv('rect', { x: xv - 0.75, y: yP + 40, width: 1.5, height: 58, fill: C.cream, opacity: 0.3 }, front);
+  const yA = yP + 150;
+  label('YERLİ ALKOL', 540, yA, front);
+  text(ALCO.join('\u2003·\u2003'), { fam: SERIF, fs: 36, x: 540, y: yA + 32 + 28, base: true, anchor: 'c', fill: C.cream }, front);
+  const yR = yA + 112;
+  label('REZERVASYON', 540, yR, front, { fs: 19 });
+  text('0 533 343 41 30   ·   0 546 543 60 69', { fam: ARCH, wt: 600, fs: 40, ls: 0.04, stretch: '100%', x: 540, y: yR + 32, anchor: 'c', fill: C.cream }, front);
+  text('LIVERPOOL MARİNA', { fam: ARCH, wt: 700, fs: 17, ls: 0.42, stretch: '100%', x: 540, y: 1856, anchor: 'c', fill: C.cream, op: 0.6 }, front);
+  return { Wd, Hd, back, front, meta: { yEnd, yR } };
+};
+
+FORMATS['post-main'] = () => {
+  const Wd = 1080, Hd = 1350;
+  const back = sv('g', { class: 'L back' }), front = sv('g', { class: 'L front' });
+  const yfs = fitFs('2027', ARCH, 900, 940, '62.5%', 'normal', -0.012);
+  const y27 = text('2027', { fam: ARCH, wt: 900, fs: yfs, stretch: '62.5%', ls: -0.012, x: 540, y: +(Q.y27 || 318), anchor: 'c', fill: C.yellow }, back);
+  const lg = logo(540, 112, 430, front);
+  ruleLabel('AÇILIŞA ÖZEL', 540, 272, { fs: 21, len: 70 }, front);
+  const ttl = text('Yılbaşı Gecesi', { fam: SERIF, style: 'italic', fs: 118, x: 540, y: 905, anchor: 'c', base: true, fill: C.cream }, front);
+  text('31 ARALIK 2026  ·  PERŞEMBE', { fam: ARCH, wt: 700, fs: 22, ls: 0.34, stretch: '100%', x: 540, y: 930, anchor: 'c', fill: C.yellow }, front);
+  const yL = 1000, colL = 300, colR = 780;
+  label('CANLI MÜZİK', colL, yL, front, { fs: 17 });
+  text('SILA', { fam: ARCH, wt: 900, fs: 86, stretch: '62.5%', ls: 0.02, x: colL, y: yL + 30, anchor: 'c', fill: C.cream }, front);
+  sv('rect', { x: 539.25, y: yL - 4, width: 1.5, height: 120, fill: C.cream, opacity: 0.35 }, front);
+  label('DJ PERFORMANS', colR, yL, front, { fs: 17 });
+  const lw = 330, lh = lw * 312 / 2124;
+  sv('image', { href: 'fck_cream.png', x: colR - lw / 2, y: yL + 46, width: lw, height: lh }, front);
+  text('ORYANTAL ŞOV  ·  PERKÜSYON ŞOV', { fam: ARCH, wt: 800, fs: 27, ls: 0.16, stretch: '100%', x: 540, y: 1160, anchor: 'c', fill: C.yellow }, front);
+  label('REZERVASYON', 540, 1222, front, { fs: 16 });
+  text('0 533 343 41 30   ·   0 546 543 60 69', { fam: ARCH, wt: 600, fs: 33, ls: 0.04, stretch: '100%', x: 540, y: 1248, anchor: 'c', fill: C.cream }, front);
+  text('LIVERPOOL MARİNA', { fam: ARCH, wt: 700, fs: 14, ls: 0.42, stretch: '100%', x: 540, y: 1308, anchor: 'c', fill: C.cream, op: 0.6 }, front);
+  return { Wd, Hd, back, front, meta: { y27: y27._m } };
+};
+FORMATS['post-menu'] = () => {
+  const Wd = 1080, Hd = 1350;
+  const back = sv('g', { class: 'L back' }), front = sv('g', { class: 'L front' });
+  const yfs = fitFs('2027', ARCH, 900, 1180, '62.5%', 'normal', -0.012);
+  if (+Q.wop) text('2027', { fam: ARCH, wt: 900, fs: yfs, stretch: '62.5%', ls: -0.012, x: 540, y: +(Q.wy || 760), anchor: 'c', fill: C.yellow, op: +(Q.wop || 0.007) }, back);
+  logo(540, 104, 360, front);
+  text('Yılbaşı Menüsü', { fam: SERIF, style: 'italic', fs: 96, x: 540, y: 318, base: true, anchor: 'c', fill: C.cream }, front);
+  label('AÇILIŞA ÖZEL  ·  31 ARALIK 2026', 540, 336, front, { fs: 16, fill: C.yellow, op: 1 });
+  const yEnd = menuBlock(540, 392, front, { lfs: 17, ifs: 30, lh: 37, gap: 22, lg: 11 });
+  hair(390, yEnd + 30, 300, front, 0.35);
+  const yP = yEnd + 58;
+  label('KİŞİ BAŞI', 540, yP, front, { fs: 16 });
+  const cols = [300, 540, 780];
+  PRICES.forEach((pz, i) => text(pz, { fam: ARCH, wt: 800, fs: 56, stretch: '75%', x: cols[i], y: yP + 30, anchor: 'c', fill: C.yellow }, front));
+  for (const xv of [420, 660]) sv('rect', { x: xv - 0.75, y: yP + 30, width: 1.5, height: 44, fill: C.cream, opacity: 0.3 }, front);
+  const yA = yP + 108;
+  label('YERLİ ALKOL', 540, yA, front, { fs: 16 });
+  text(ALCO.join('\u2003·\u2003'), { fam: SERIF, fs: 29, x: 540, y: yA + 50, base: true, anchor: 'c', fill: C.cream }, front);
+  const yR = yA + 82;
+  label('REZERVASYON', 540, yR, front, { fs: 15 });
+  text('0 533 343 41 30   ·   0 546 543 60 69', { fam: ARCH, wt: 600, fs: 31, ls: 0.04, stretch: '100%', x: 540, y: yR + 24, anchor: 'c', fill: C.cream }, front);
+  text('LIVERPOOL MARİNA', { fam: ARCH, wt: 700, fs: 13, ls: 0.42, stretch: '100%', x: 540, y: 1314, anchor: 'c', fill: C.cream, op: 0.6 }, front);
+  return { Wd, Hd, back, front, meta: { yEnd, yR } };
+};
+
+const F = FORMATS[FMT]();
+ST.style.width = F.Wd + 'px'; ST.style.height = F.Hd + 'px';
+SV.setAttribute('width', F.Wd); SV.setAttribute('height', F.Hd);
+document.body.style.width = F.Wd + 'px'; document.body.style.height = F.Hd + 'px';
+if (LAYER === 'back') F.front.classList.add('hide');
+if (LAYER === 'front') F.back.classList.add('hide');
+if (LAYER === 'all' || LAYER === 'guide') {
+  document.body.classList.add('pv');
+  if (Q.s) { // singer guide: placement (s, fx, fy) maps the face centre of the cutout to (fx, fy)
+    const s = +Q.s, fx = +Q.fx, fy = +Q.fy, cw = 1568, ch = 2352, FCX = 722, FCY = 404;
+    const im = document.createElementNS(NS, 'image');
+    im.setAttribute('href', 'sila_guide.png'); im.setAttribute('x', fx - FCX * s); im.setAttribute('y', fy - FCY * s);
+    im.setAttribute('width', cw * s); im.setAttribute('height', ch * s);
+    SV.insertBefore(im, F.front);
+  }
+}
+window.META = F.meta;
+window.__ready();
+</script></body></html>
