@@ -1,0 +1,25 @@
+# Şehrin Oyunu'nu Render'da yayınlamak için ayrı kurulum (CRM'inkinden bağımsız).
+# Render: New + → Blueprint → bu depo → Blueprint Path: oyun/render.yaml
+services:
+  - type: web
+    name: sehrin-oyunu
+    runtime: node
+    plan: free
+    region: frankfurt
+    rootDir: oyun
+    buildCommand: npm ci
+    startCommand: npm start
+    healthCheckPath: /api/saglik
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: IP_BASLIGI
+        value: cf-connecting-ip
+      - key: OYUN_DB_URL      # oyun için YENİ bir Turso veritabanı; CRM'inkini kullanmayın
+        sync: false
+      - key: OYUN_DB_TOKEN
+        sync: false
+      - key: ORNEK_KASA_SIFRE # örnek işletmelerin kasa şifresi, en az 8 karakter
+        sync: false
+      - key: OYUN_DENEME      # 1: bedava deneme puanı düğmesi açık. Gerçek ikramdan önce 0 yapın
+        value: "1"

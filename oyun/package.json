@@ -1,0 +1,20 @@
+{
+  "name": "sehrin-oyunu",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Şehrin Oyunu: oyun, puan ve ikram kodu sunucusu (CRM'den bağımsız)",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "@libsql/client": "^0.18.0",
+    "express": "^5.3.0",
+    "jsqr": "^1.4.0",
+    "qrcode-generator": "^2.0.4"
+  }
+}
